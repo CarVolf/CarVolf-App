@@ -300,6 +300,7 @@ class ApiBackendTest {
         val a = api.appointments().single()
         assertEquals("GET /api/customer/v1/appointments", last.call)
         assertNull(a.vehicle.id)
+        assertEquals("Maruti Swift VXi", a.vehicle.name, "the same name as on Home and in Your Vehicles")
         assertEquals("Plot 14, Jaipur" to "Shree Auto Care", a.garage.address to a.garage.place)
         assertEquals(LocalDateTime(2027, 1, 2, 10, 0), a.requestedFor)
 

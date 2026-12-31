@@ -258,4 +258,4 @@ class SampleBackend(
 }
 
 internal fun Garage.forAppointment(branch: Branch = main) = AppointmentGarage(id, name, branch.area, branch.fullAddress, branch.phone)
-internal fun Vehicle.forAppointment() = AppointmentVehicle(id, registration, "$make $model")
+internal fun Vehicle.forAppointment() = AppointmentVehicle(id, registration, name)

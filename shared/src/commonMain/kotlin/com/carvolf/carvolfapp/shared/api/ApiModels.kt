@@ -7,6 +7,7 @@ import com.carvolf.carvolfapp.shared.model.AppointmentStatus
 import com.carvolf.carvolfapp.shared.model.AppointmentVehicle
 import com.carvolf.carvolfapp.shared.model.Branch
 import com.carvolf.carvolfapp.shared.model.CancelledBy
+import com.carvolf.carvolfapp.shared.model.CarCatalogue
 import com.carvolf.carvolfapp.shared.model.DayHours
 import com.carvolf.carvolfapp.shared.model.Fuel
 import com.carvolf.carvolfapp.shared.model.Garage
@@ -132,7 +133,7 @@ internal data class AppointmentDto(
     fun toModel() = Appointment(
         id = id,
         garage = garage.run { AppointmentGarage(id, name, area, placeLine(address, area, city), phone) },
-        vehicle = vehicle.run { AppointmentVehicle(id, registration, name) },
+        vehicle = vehicle.run { AppointmentVehicle(id, registration, CarCatalogue.everydayName(name)) },
         services = services,
         problem = problem,
         requestedFor = LocalDateTime.parse(requestedFor),
