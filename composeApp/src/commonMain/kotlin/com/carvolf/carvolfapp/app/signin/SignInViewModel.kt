@@ -116,11 +116,15 @@ class DetailsViewModel(private val auth: AuthRepository) : ViewModel() {
     fun save(onDone: () -> Unit) {
         if (state.value.busy) return
         PersonName.error(name.text.toString())?.let { error -> mutable.update { it.copy(error = error) }; return }
+        val registering = auth.session.value is Session.NeedsDetails
         mutable.update { it.copy(busy = true) }
         viewModelScope.launch {
             val error = try { auth.saveName(name.text.toString()); null } catch (e: DataException) { e.message }
             mutable.update { it.copy(busy = false, error = error) }
-            if (error == null) onDone()
+            if (error != null) return@launch
+            // Registration's view model outlives sign-out: nothing is left for whoever registers next on this phone.
+            if (registering) name.clearText()
+            onDone()
         }
     }
 }

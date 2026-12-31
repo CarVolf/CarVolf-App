@@ -15,6 +15,7 @@ kotlin {
         minSdk = libs.versions.android.minSdk.get().toInt()
         // The SJ Pro fonts ship as Android assets: the KMP library plugin leaves them off by default.
         androidResources { enable = true }
+        withHostTest {}
     }
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
@@ -40,6 +41,10 @@ kotlin {
             implementation(libs.koin.core)
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
         }
     }
 }
