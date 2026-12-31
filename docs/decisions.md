@@ -7,9 +7,11 @@ All made by the owner on 31 Dec 2026.
 | Platform | Native Android first, not a web app |
 | App name | CarVolf (home screen and Google Play) |
 | Application ID | `com.carvolf.carvolfapp` (debug builds add `.debug`). Permanent once published |
-| Logo | The CarVolf logo in one black colour, without the word GARAGE. The only exception is the garage photo on Sign In, which has the colour logo in it |
+| Logo | The CarVolf logo in one black colour, without the word GARAGE. The colour logo with GARAGE appears in three places only: the garage photo on Sign In, the launch intro and the loading logo |
 | Brand colour | `#FFD600`, with near-black text and icons on it. This app only |
 | Design | The owner's Figma design system is the reference: [CarVolf App](https://www.figma.com/design/z93WE43TVTY6tWh3uuSdjT/Mobile-App-Design-System?node-id=745-5409). Its look applies to the screens this app has; its other features (payments, estimates, tracking, membership, reviews) are not in this version |
+| Launch | An animated intro on white, from the owner's `design/splash-screen.svg`. It replaces the black logo on yellow |
+| Loading | The garage app's loading logo: the colour logo with its stripes filling from the left |
 | Shape | Buttons, chips and time choices are pills. Fields have 8dp corners, except the mobile number on Sign In, which is a pill. This app only |
 | Chosen items | Chips, days, times, fuel and the current tab are yellow with near-black text |
 | Text colours | Figma's grey-blue, green and red are darkened in the app, because as drawn they are too faint to read on white |

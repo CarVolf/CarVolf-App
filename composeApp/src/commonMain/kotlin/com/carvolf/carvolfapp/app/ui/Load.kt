@@ -1,10 +1,8 @@
 package com.carvolf.carvolfapp.app.ui
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -13,7 +11,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
 import com.carvolf.carvolfapp.app.design.components.CvLoadError
 import com.carvolf.carvolfapp.app.design.components.CvLoading
-import com.carvolf.carvolfapp.app.design.tokens.CvSpacing
 import com.carvolf.carvolfapp.shared.data.DataException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -92,11 +89,11 @@ abstract class LoadViewModel<T> : ViewModel() {
 private val POLL_EVERY = 30.seconds
 
 /**
- * Loading shapes, then the error with Try Again, or [content]. It loads again when the customer returns to the app, and
+ * The loading logo, then the error with Try Again, or [content]. It loads again when the customer returns to the app, and
  * every 30 seconds on screen while [poll] says that what is shown can change by itself.
  */
 @Composable
-fun <T> LoadContent(vm: LoadViewModel<T>, cards: Int = 3, poll: (T) -> Boolean = { false }, content: @Composable (T) -> Unit) {
+fun <T> LoadContent(vm: LoadViewModel<T>, poll: (T) -> Boolean = { false }, content: @Composable (T) -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(vm, owner) {
@@ -112,7 +109,7 @@ fun <T> LoadContent(vm: LoadViewModel<T>, cards: Int = 3, poll: (T) -> Boolean =
         }
     }
     when (val s = state) {
-        Load.Loading -> CvLoading(Modifier.padding(horizontal = CvSpacing.page, vertical = CvSpacing.sm), cards)
+        Load.Loading -> CvLoading()
         is Load.Failed -> CvLoadError(s.message, vm::refresh)
         is Load.Ready -> content(s.value)
     }

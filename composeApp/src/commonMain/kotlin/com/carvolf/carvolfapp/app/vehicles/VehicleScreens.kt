@@ -71,7 +71,7 @@ fun VehiclesScreen(onBack: () -> Unit, onAdd: () -> Unit) {
     val action by vm.action.collectAsStateWithLifecycle()
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
     CvScreen(topBar = { CvTopBar("Your Vehicles", onBack) }, bottomBar = { CvActionBar { CvButton("Add Vehicle", onAdd, icon = CvIcons.Plus) } }) {
-        LoadContent(vm, cards = 2) { vehicles ->
+        LoadContent(vm) { vehicles ->
             CvScroll {
                 if (vehicles.isEmpty()) CvMessage(CvIcons.Car, "No Vehicles", "Add your car to book a service.")
                 Column(Modifier.padding(top = CvSpacing.sm), verticalArrangement = Arrangement.spacedBy(CvSpacing.stack)) {

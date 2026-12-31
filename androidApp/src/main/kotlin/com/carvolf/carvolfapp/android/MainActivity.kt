@@ -10,7 +10,10 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.carvolf.carvolfapp.app.App
 
 /**
- * The only activity, and the launcher entry. It starts in Theme.CarVolf.Starting, the AndroidX splash.
+ * The only activity, and the launcher entry. It starts in Theme.CarVolf.Starting, the AndroidX splash. That one is plain
+ * white, because Android can't play a full-screen animation there; the intro (SplashIntro) starts on the same white in
+ * the first Compose frame. It plays on a fresh launch only: a recreated activity (rotation) goes straight on.
+ *
  * Don't add a separate splash activity: two launch activities show the splash twice.
  */
 class MainActivity : ComponentActivity() {
@@ -20,6 +23,6 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         super.onCreate(savedInstanceState)
-        setContent { App() }
+        setContent { App(playIntro = savedInstanceState == null) }
     }
 }

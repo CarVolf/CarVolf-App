@@ -52,7 +52,10 @@ import com.carvolf.carvolfapp.shared.format.initials
 import com.carvolf.carvolfapp.shared.model.AppointmentStatus
 import org.jetbrains.compose.resources.painterResource
 
-/** The only way to show the wordmark: one near-black colour, without GARAGE. */
+/**
+ * The only way to show the wordmark: one near-black colour, without GARAGE. The colour logo is only in the launch intro
+ * (SplashIntro) and the loading logo ([CvLogoLoader]).
+ */
 @Composable
 fun BrandLogo(modifier: Modifier = Modifier) {
     val logo = remember { carVolfLogo(CvColors.ink) }
