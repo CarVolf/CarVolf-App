@@ -1,0 +1,113 @@
+package com.carvolf.carvolfapp.shared.model
+
+import com.carvolf.carvolfapp.shared.format.formatDayTime
+import kotlinx.datetime.LocalDateTime
+
+/** Where a booking stands. A booking starts as a request; only the garage confirms it. */
+enum class AppointmentStatus(val label: String) {
+    Requested("Requested"),
+    Confirmed("Confirmed"),
+    Declined("Declined"),
+    Cancelled("Cancelled"),
+    CheckedIn("Checked In"),
+    NoShow("No Show");
+
+    private val next: Set<AppointmentStatus>
+        get() = when (this) {
+            Requested -> setOf(Confirmed, Declined, Cancelled)
+            Confirmed -> setOf(CheckedIn, Cancelled, NoShow)
+            Declined, Cancelled, CheckedIn, NoShow -> emptySet()
+        }
+
+    fun canBecome(status: AppointmentStatus): Boolean = status in next
+
+    /** Still ahead: the garage or the customer has something left to do. */
+    val isActive: Boolean get() = next.isNotEmpty()
+    val canCancel: Boolean get() = canBecome(Cancelled)
+}
+
+/** Why the customer cancels: picked from a list, never typed. */
+enum class CancelReason(val label: String) {
+    ChangeOfPlans("Change of plans"),
+    TimeDoesNotSuit("The time does not suit me"),
+    OtherGarage("Going to another garage"),
+    AlreadyFixed("The car is already fixed"),
+    BookedByMistake("Booked by mistake"),
+    Other("Other"),
+}
+
+/** Why the garage declines. */
+enum class DeclineReason(val label: String) {
+    FullyBooked("Fully booked that day"),
+    ServiceNotOffered("Service not offered"),
+    ClosedThatDay("Closed that day"),
+    Other("Other"),
+}
+
+/** The part of a garage an appointment needs, kept with it so it still reads right if the garage stops taking bookings. */
+data class AppointmentGarage(val id: String, val name: String, val area: String, val address: String, val phone: String) {
+    val place: String get() = "$name, $area"
+}
+
+/**
+ * [requestedFor] is what the customer asked for; [confirmedFor] is what the garage agreed, which can differ.
+ * Times are India time.
+ */
+data class Appointment(
+    val id: String,
+    val garage: AppointmentGarage,
+    val vehicle: Vehicle,
+    val services: List<String>,
+    val problem: String?,
+    val requestedFor: LocalDateTime,
+    val status: AppointmentStatus,
+    val requestedAt: LocalDateTime,
+    val confirmedFor: LocalDateTime? = null,
+    /** When the garage confirmed, if it did. */
+    val confirmedAt: LocalDateTime? = null,
+    /** When it was declined, cancelled, checked in or marked as a no show. */
+    val closedAt: LocalDateTime? = null,
+    val cancelReason: CancelReason? = null,
+    val declineReason: DeclineReason? = null,
+) {
+    /** The confirmed time once there is one, else the requested time. */
+    val time: LocalDateTime get() = confirmedFor ?: requestedFor
+    val timeChanged: Boolean get() = confirmedFor != null && confirmedFor != requestedFor
+
+    /** "Periodic service, AC service", or "Problem described" for a garage without a service list. */
+    val work: String get() = if (services.isEmpty()) "Problem described" else services.joinToString(", ")
+}
+
+enum class StepState { Done, Current, Next, Stopped }
+
+data class TimelineStep(val title: String, val detail: String?, val state: StepState)
+
+/** The steps shown on the Appointment screen, for every status. */
+fun Appointment.timeline(): List<TimelineStep> {
+    val sent = TimelineStep("Request sent", formatDayTime(requestedAt), StepState.Done)
+    val confirmed = confirmedAt?.let { TimelineStep("Garage confirmed", formatDayTime(it), StepState.Done) }
+    fun closed(title: String, reason: String?, state: StepState) =
+        TimelineStep(title, listOfNotNull(closedAt?.let(::formatDayTime), reason).joinToString(". ").ifEmpty { null }, state)
+    return when (status) {
+        AppointmentStatus.Requested -> listOf(
+            sent,
+            TimelineStep("Waiting for the garage", "It will confirm the time", StepState.Current),
+            TimelineStep("Bring your car in", null, StepState.Next),
+            TimelineStep("Checked in at the garage", null, StepState.Next),
+        )
+        AppointmentStatus.Confirmed -> listOfNotNull(
+            sent,
+            confirmed,
+            TimelineStep("Bring your car in", formatDayTime(time), StepState.Current),
+            TimelineStep("Checked in at the garage", null, StepState.Next),
+        )
+        AppointmentStatus.CheckedIn -> listOfNotNull(sent, confirmed, closed("Checked in at the garage", null, StepState.Done))
+        AppointmentStatus.Declined -> listOf(sent, closed("Garage declined", declineReason?.label, StepState.Stopped))
+        AppointmentStatus.Cancelled -> listOfNotNull(sent, confirmed, closed("You cancelled", cancelReason?.label, StepState.Stopped))
+        AppointmentStatus.NoShow -> listOfNotNull(sent, confirmed, closed("Car not brought in", null, StepState.Stopped))
+    }
+}
+
+/** Upcoming: still active, soonest first. Past: everything else, latest first. */
+fun List<Appointment>.upcoming(): List<Appointment> = filter { it.status.isActive }.sortedBy { it.time }
+fun List<Appointment>.past(): List<Appointment> = filterNot { it.status.isActive }.sortedByDescending { it.time }

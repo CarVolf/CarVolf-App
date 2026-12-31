@@ -1,0 +1,67 @@
+package com.carvolf.carvolfapp.shared
+
+import com.carvolf.carvolfapp.shared.model.Appointment
+import com.carvolf.carvolfapp.shared.model.AppointmentStatus
+import com.carvolf.carvolfapp.shared.model.AppointmentStatus.Cancelled
+import com.carvolf.carvolfapp.shared.model.AppointmentStatus.CheckedIn
+import com.carvolf.carvolfapp.shared.model.AppointmentStatus.Confirmed
+import com.carvolf.carvolfapp.shared.model.AppointmentStatus.Declined
+import com.carvolf.carvolfapp.shared.model.AppointmentStatus.NoShow
+import com.carvolf.carvolfapp.shared.model.AppointmentStatus.Requested
+import com.carvolf.carvolfapp.shared.model.CancelReason
+import com.carvolf.carvolfapp.shared.model.StepState
+import com.carvolf.carvolfapp.shared.model.past
+import com.carvolf.carvolfapp.shared.model.timeline
+import com.carvolf.carvolfapp.shared.model.upcoming
+import com.carvolf.carvolfapp.shared.sample.SampleData
+import kotlinx.datetime.LocalDateTime
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class AppointmentTest {
+    private val now = LocalDateTime(2026, 12, 31, 19, 0)
+    private val confirmed: Appointment = SampleData.appointments(now).first()
+
+    @Test
+    fun onlyTheAllowedStatusChangesArePossible() {
+        val allowed = mapOf(Requested to setOf(Confirmed, Declined, Cancelled), Confirmed to setOf(CheckedIn, Cancelled, NoShow))
+        AppointmentStatus.entries.forEach { from ->
+            AppointmentStatus.entries.forEach { to -> assertEquals(to in allowed[from].orEmpty(), from.canBecome(to), "$from to $to") }
+        }
+        assertEquals(setOf(Requested, Confirmed), AppointmentStatus.entries.filter { it.canCancel }.toSet())
+    }
+
+    @Test
+    fun theConfirmedTimeReplacesTheRequestedOne() {
+        val later = LocalDateTime(2027, 1, 2, 15, 0)
+        val moved = confirmed.copy(confirmedFor = later)
+        assertEquals(later, moved.time)
+        assertTrue(moved.timeChanged)
+        assertFalse(confirmed.timeChanged)
+    }
+
+    @Test
+    fun aConfirmedTimelineReadsAsInTheDesign() {
+        assertEquals(listOf("Request sent", "Garage confirmed", "Bring your car in", "Checked in at the garage"), confirmed.timeline().map { it.title })
+        assertEquals(listOf(StepState.Done, StepState.Done, StepState.Current, StepState.Next), confirmed.timeline().map { it.state })
+        assertEquals("2 Jan, 10:00 am", confirmed.timeline()[2].detail)
+    }
+
+    @Test
+    fun aStoppedTimelineEndsWithWhatHappened() {
+        val cancelledBefore = confirmed.copy(status = Cancelled, confirmedAt = null, confirmedFor = null, closedAt = now, cancelReason = CancelReason.Other)
+        assertEquals(listOf("Request sent", "You cancelled"), cancelledBefore.timeline().map { it.title })
+        assertEquals("31 Dec, 7:00 pm. Other", cancelledBefore.timeline().last().detail)
+        listOf(Declined, Cancelled, NoShow).forEach { assertEquals(StepState.Stopped, confirmed.copy(status = it).timeline().last().state) }
+        assertTrue(confirmed.copy(status = CheckedIn).timeline().all { it.state == StepState.Done })
+    }
+
+    @Test
+    fun upcomingIsSoonestFirstAndPastIsLatestFirst() {
+        val all = SampleData.appointments(now)
+        assertEquals(listOf("appointment-1"), all.upcoming().map { it.id })
+        assertEquals(listOf("appointment-2", "appointment-3", "appointment-4"), all.past().map { it.id })
+    }
+}
