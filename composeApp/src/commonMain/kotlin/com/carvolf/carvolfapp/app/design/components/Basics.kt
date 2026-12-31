@@ -32,9 +32,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import com.carvolf.carvolfapp.app.design.CvIcons
 import com.carvolf.carvolfapp.app.design.tokens.CvColors
 import com.carvolf.carvolfapp.app.design.tokens.CvIcon
@@ -149,13 +152,41 @@ fun CvNote(text: String, modifier: Modifier = Modifier) {
     Text(text, style = CvType.note, color = CvColors.textMuted, modifier = modifier.padding(horizontal = CvSpacing.noteInset))
 }
 
-/** A garage's initials, or a person's when [round]. Decorative: the name is always beside it. */
+/** A garage's initials. Decorative: the name is always beside it. */
 @Composable
-fun CvInitials(name: String, modifier: Modifier = Modifier, large: Boolean = false, round: Boolean = false) {
+fun CvInitials(name: String, modifier: Modifier = Modifier, large: Boolean = false) {
     Box(
-        modifier.size(if (large) CvSize.tileLarge else CvSize.tile).background(CvColors.muted, if (round) CvRadius.pill else CvRadius.tile).clearAndSetSemantics { },
+        modifier.size(if (large) CvSize.tileLarge else CvSize.tile).background(CvColors.muted, CvRadius.tile).clearAndSetSemantics { },
         contentAlignment = Alignment.Center,
     ) { Text(initials(name), style = if (large) CvType.title else CvType.price, color = CvColors.accent) }
+}
+
+/** The customer's first letter in a circle. Decorative: the name is always beside it. */
+@Composable
+fun CvAvatar(name: String, modifier: Modifier = Modifier) {
+    Box(modifier.size(CvSize.avatar).background(CvColors.muted, CvRadius.pill).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+        Text(initials(name).take(1), style = CvType.hero, color = CvColors.accent)
+    }
+}
+
+/** Where a car's picture would be: CarVolf has none. */
+@Composable
+fun CvCarTile(modifier: Modifier = Modifier) {
+    Box(modifier.size(CvSize.tileLarge).background(CvColors.muted, CvRadius.block), contentAlignment = Alignment.Center) {
+        CvIconImage(CvIcons.Car, Modifier.size(CvIcon.shortcut), CvColors.textMuted)
+    }
+}
+
+/** A grey label and its value on one line: "Fuel: Diesel". */
+@Composable
+fun CvLabelled(label: String, value: String, modifier: Modifier = Modifier, style: TextStyle = CvType.body) {
+    Text(
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = CvColors.textSecondary)) { append("$label ") }
+            append(value)
+        },
+        style = style, color = CvColors.ink, modifier = modifier,
+    )
 }
 
 @Composable
@@ -198,7 +229,7 @@ fun CvInfoRow(icon: ImageVector, title: String, detail: String, modifier: Modifi
     }
 }
 
-/** A tappable settings row, its icon on a yellow tile. */
+/** A tappable settings row, its icon on a yellow tile and the chevron right after the title, as in the Figma design. */
 @Composable
 fun CvMenuRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, detail: String? = null, danger: Boolean = false, chevron: Boolean = true) {
     val color = if (danger) CvColors.danger else CvColors.ink
@@ -207,7 +238,7 @@ fun CvMenuRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(CvSpacing.md), verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) CvIconTile(icon)
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f, fill = false)) {
             Text(title, style = CvType.item, color = color)
             if (detail != null) Text(detail, style = CvType.note, color = CvColors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

@@ -69,6 +69,7 @@ object CvSize {
     val step = 27.dp
     val tile = 40.dp
     val tileLarge = 60.dp
+    val avatar = 72.dp
     val shortcut = 84.dp
     val badge = 24.dp
     val logoWidth = 142.dp

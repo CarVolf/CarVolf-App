@@ -2,6 +2,7 @@ package com.carvolf.carvolfapp.shared.model
 
 import com.carvolf.carvolfapp.shared.format.formatDayTime
 import com.carvolf.carvolfapp.shared.format.placeLine
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
 /** Where a booking stands. A booking starts as a request; only the garage confirms it. */
@@ -114,6 +115,9 @@ fun Appointment.timeline(): List<TimelineStep> {
 /** Upcoming: still active, soonest first. Past: everything else, latest first. */
 fun List<Appointment>.upcoming(): List<Appointment> = filter { it.status.isActive }.sortedBy { it.time }
 fun List<Appointment>.past(): List<Appointment> = filterNot { it.status.isActive }.sortedByDescending { it.time }
+
+/** The day a garage last checked in one of the customer's cars; null if none has. */
+fun List<Appointment>.lastVisit(): LocalDate? = filter { it.status == AppointmentStatus.CheckedIn }.maxOfOrNull { (it.closedAt ?: it.time).date }
 
 /** Something the garage did, for the Notifications screen. */
 data class GarageUpdate(val appointmentId: String, val title: String, val detail: String, val at: LocalDateTime)

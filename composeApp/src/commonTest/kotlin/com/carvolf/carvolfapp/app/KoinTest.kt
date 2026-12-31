@@ -1,5 +1,6 @@
 package com.carvolf.carvolfapp.app
 
+import com.carvolf.carvolfapp.app.account.AccountViewModel
 import com.carvolf.carvolfapp.app.booking.BookViewModel
 import com.carvolf.carvolfapp.app.garages.GarageViewModel
 import com.carvolf.carvolfapp.app.home.HomeViewModel
@@ -30,6 +31,7 @@ class KoinTest {
         assertEquals("branch-2", koin.get<BookViewModel> { parametersOf("garage-1", "branch-2") }.form.value.branchId)
         koin.get<GarageViewModel> { parametersOf("garage-1") }
         koin.get<HomeViewModel>()
+        koin.get<AccountViewModel>()
         assertEquals(Session.SignedOut, koin.get<AuthRepository>().session.value)
         app.close()
     }

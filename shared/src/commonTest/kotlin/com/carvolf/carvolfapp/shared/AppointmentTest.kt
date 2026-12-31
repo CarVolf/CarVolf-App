@@ -12,10 +12,12 @@ import com.carvolf.carvolfapp.shared.model.CancelReason
 import com.carvolf.carvolfapp.shared.model.CancelledBy
 import com.carvolf.carvolfapp.shared.model.StepState
 import com.carvolf.carvolfapp.shared.model.garageUpdates
+import com.carvolf.carvolfapp.shared.model.lastVisit
 import com.carvolf.carvolfapp.shared.model.past
 import com.carvolf.carvolfapp.shared.model.timeline
 import com.carvolf.carvolfapp.shared.model.upcoming
 import com.carvolf.carvolfapp.shared.sample.SampleData
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -68,6 +70,15 @@ class AppointmentTest {
         val all = SampleData.appointments(now)
         assertEquals(listOf("appointment-1"), all.upcoming().map { it.id })
         assertEquals(listOf("appointment-2", "appointment-3", "appointment-4"), all.past().map { it.id })
+    }
+
+    @Test
+    fun theLastVisitIsTheLatestDayACarWasCheckedIn() {
+        val visit = confirmed.copy(status = CheckedIn, closedAt = LocalDateTime(2026, 7, 15, 10, 8))
+        val older = visit.copy(closedAt = LocalDateTime(2026, 3, 2, 9, 40))
+        assertEquals(LocalDate(2026, 7, 15), listOf(older, visit, older).lastVisit())
+        assertEquals(LocalDate(2027, 1, 2), listOf(visit.copy(closedAt = null)).lastVisit(), "without a check-in time, the day it was booked for")
+        assertEquals(null, listOf(Requested, Confirmed, Declined, Cancelled, NoShow).map { confirmed.copy(status = it, closedAt = now) }.lastVisit())
     }
 
     @Test

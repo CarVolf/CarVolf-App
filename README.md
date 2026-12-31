@@ -58,7 +58,7 @@ If the chooser closes by itself, the Android client's package name or SHA-1 is u
 
 - Any 6-digit code signs in. `ramesh@example.com` is a customer with a car and appointments. Any other email is a new customer; sign out and in again with it and nothing is asked twice.
 - Open an appointment to answer for the garage: confirm, change the time, decline, cancel, check in or mark a no show.
-- Account, Sample Data, Make loading fail shows the error screens.
+- Profile, Sample Data, Make loading fail shows the error screens.
 - Sample garages: Shree Auto Care shows prices, Rajasthan Motors hides them, Balaji Motor Works has no service list, Marwar Car Care in Jodhpur has three branches.
 
 ## How the API client works

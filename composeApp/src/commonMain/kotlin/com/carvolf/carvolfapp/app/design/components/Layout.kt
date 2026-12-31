@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -113,7 +115,12 @@ fun CvBottomNav(tabs: List<CvTab>, selected: Int, onSelect: (Int) -> Unit, modif
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(CvSpacing.xs),
                 ) {
                     CvIconImage(tab.icon, Modifier.size(CvIcon.lg), if (on) CvColors.ink else CvColors.textMuted)
-                    Text(tab.label, style = CvType.nav, color = if (on) CvColors.ink else CvColors.textMuted, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
+                    // Shrinks to stay whole when the phone's text is large: "Appointments" fills its tab.
+                    BasicText(
+                        tab.label, style = CvType.nav.copy(color = if (on) CvColors.ink else CvColors.textMuted), maxLines = 1, softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = CvType.nav.fontSize / 2, maxFontSize = CvType.nav.fontSize),
+                        modifier = Modifier.clearAndSetSemantics { },
+                    )
                 }
             }
         }

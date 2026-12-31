@@ -70,7 +70,7 @@ private val TABS = listOf(
     CvTab("Home", CvIcons.House) to HomeRoute,
     CvTab("Garages", CvIcons.Store) to GaragesRoute,
     CvTab("Appointments", CvIcons.CalendarDays) to AppointmentsRoute,
-    CvTab("Account", CvIcons.User) to AccountRoute,
+    CvTab("Profile", CvIcons.User) to AccountRoute,
 )
 
 internal val screenEnter: EnterTransition = fadeIn(tween(CvMotion.FAST))
@@ -137,7 +137,15 @@ private fun Main(session: Session.SignedIn) {
             AppointmentsScreen(onAppointment = { nav.navigate(AppointmentRoute(it)) }, onFindGarage = { nav.openTab(GaragesRoute) }, bottomBar = { bar(AppointmentsRoute) })
         }
         composable<AccountRoute> {
-            AccountScreen(session.customer, onEditDetails = { nav.navigate(EditDetailsRoute) }, onVehicles = { nav.navigate(VehiclesRoute) }, bottomBar = { bar(AccountRoute) })
+            AccountScreen(
+                session.customer,
+                onEditDetails = { nav.navigate(EditDetailsRoute) },
+                onVehicles = { nav.navigate(VehiclesRoute) },
+                onAddVehicle = { nav.navigate(AddVehicleRoute) },
+                onNotifications = { nav.navigate(NotificationsRoute) },
+                onGarage = { nav.navigate(GarageRoute(it)) },
+                bottomBar = { bar(AccountRoute) },
+            )
         }
         composable<NotificationsRoute> { NotificationsScreen(back, onAppointment = { nav.navigate(AppointmentRoute(it)) }) }
         composable<EditDetailsRoute> { DetailsScreen(onBack = back, onDone = back) }
