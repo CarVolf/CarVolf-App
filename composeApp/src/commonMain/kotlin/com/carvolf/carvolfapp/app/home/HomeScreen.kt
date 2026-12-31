@@ -38,6 +38,7 @@ import com.carvolf.carvolfapp.app.ui.rememberLinks
 import com.carvolf.carvolfapp.shared.data.AppointmentRepository
 import com.carvolf.carvolfapp.shared.data.GarageRepository
 import com.carvolf.carvolfapp.shared.data.VehicleRepository
+import com.carvolf.carvolfapp.shared.format.placeLine
 import com.carvolf.carvolfapp.shared.model.Appointment
 import com.carvolf.carvolfapp.shared.model.Garage
 import com.carvolf.carvolfapp.shared.model.Vehicle
@@ -137,9 +138,9 @@ private fun GarageCard(garage: Garage, onClick: () -> Unit) {
             CvInitials(garage.name)
             Column(Modifier.weight(1f)) {
                 Text(garage.name, style = CvType.item, color = CvColors.ink)
-                Text("${garage.area}, ${garage.city}", style = CvType.note, color = CvColors.textSecondary)
+                Text(placeLine(garage.main.area, garage.main.city), style = CvType.note, color = CvColors.textSecondary)
             }
-            CvIconButton(CvIcons.Phone, "Call ${garage.name}", { links.call(garage.phone) }, outlined = true)
+            if (garage.main.phone.isNotBlank()) CvIconButton(CvIcons.Phone, "Call ${garage.name}", { links.call(garage.main.phone) }, outlined = true)
         }
     }
 }

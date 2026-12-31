@@ -2,6 +2,7 @@ package com.carvolf.carvolfapp.app.signin
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.carvolf.carvolfapp.shared.data.Session
+import com.carvolf.carvolfapp.shared.model.Consent
 import com.carvolf.carvolfapp.shared.sample.SampleBackend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,6 +15,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.time.Duration
 
@@ -33,6 +35,7 @@ class DetailsViewModelTest {
         backend.verifyCode("9000000001", "123456")
         val vm = DetailsViewModel(backend)
         vm.type("Asha Verma")
+        vm.agree(true)
         vm.save {}
         advanceUntilIdle()
         assertEquals("Asha Verma", assertIs<Session.SignedIn>(backend.session.value).customer.name)
@@ -40,6 +43,35 @@ class DetailsViewModelTest {
         backend.signOut()
         backend.verifyCode("9000000002", "123456")
         assertEquals("", vm.name.text.toString())
+        assertFalse(vm.state.value.agreed, "each customer agrees for themselves")
+    }
+
+    @Test
+    fun nothingIsLeftOfARegistrationThatWasNotFinished() = runTest(dispatcher) {
+        backend.verifyCode("9000000001", "123456")
+        val vm = DetailsViewModel(backend)
+        vm.type("Asha Verma")
+        vm.agree(true)
+        advanceUntilIdle()
+        backend.signOut()
+        advanceUntilIdle()
+        assertEquals("", vm.name.text.toString())
+        assertFalse(vm.state.value.agreed)
+    }
+
+    @Test
+    fun registrationCannotFinishWithoutConsent() = runTest(dispatcher) {
+        backend.verifyCode("9000000001", "123456")
+        val vm = DetailsViewModel(backend)
+        vm.type("Asha Verma")
+        vm.save {}
+        advanceUntilIdle()
+        assertIs<Session.NeedsDetails>(backend.session.value)
+        assertEquals("Tick the box to continue.", vm.state.value.consentError)
+        vm.agree(true)
+        vm.save {}
+        advanceUntilIdle()
+        assertIs<Session.SignedIn>(backend.session.value)
     }
 
     @Test
@@ -47,6 +79,7 @@ class DetailsViewModelTest {
         backend.verifyCode("9000000001", "123456")
         val vm = DetailsViewModel(backend)
         vm.type("Asha Verma")
+        vm.agree(true)
         backend.failing.value = true
         vm.save {}
         advanceUntilIdle()
@@ -56,7 +89,7 @@ class DetailsViewModelTest {
     @Test
     fun editingFromAccountKeepsTheNameInTheField() = runTest(dispatcher) {
         backend.verifyCode("9000000001", "123456")
-        backend.saveName("Asha Verma")
+        backend.saveName("Asha Verma", Consent.VERSION)
         val vm = DetailsViewModel(backend)
         assertEquals("Asha Verma", vm.name.text.toString())
         vm.type("Asha Sharma")

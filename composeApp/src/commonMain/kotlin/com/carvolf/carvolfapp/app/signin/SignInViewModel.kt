@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.carvolf.carvolfapp.shared.data.AuthRepository
 import com.carvolf.carvolfapp.shared.data.DataException
 import com.carvolf.carvolfapp.shared.data.Session
+import com.carvolf.carvolfapp.shared.model.Consent
 import com.carvolf.carvolfapp.shared.validation.Mobile
 import com.carvolf.carvolfapp.shared.validation.OneTimeCode
 import com.carvolf.carvolfapp.shared.validation.PersonName
@@ -100,7 +101,13 @@ class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
     }
 }
 
-data class DetailsState(val error: String? = null, val busy: Boolean = false)
+data class DetailsState(
+    val error: String? = null,
+    val busy: Boolean = false,
+    /** The [Consent] box, shown on registration only. */
+    val agreed: Boolean = false,
+    val consentError: String? = null,
+)
 
 /** The customer's name, on registration and from Account. */
 class DetailsViewModel(private val auth: AuthRepository) : ViewModel() {
@@ -111,19 +118,30 @@ class DetailsViewModel(private val auth: AuthRepository) : ViewModel() {
 
     init {
         viewModelScope.launch { snapshotFlow { name.text.toString() }.drop(1).collect { mutable.update { it.copy(error = null) } } }
+        // Registration's view model outlives sign-out: nothing is left for whoever registers next on this phone.
+        viewModelScope.launch { auth.session.collect { if (it == Session.SignedOut) clear() } }
     }
+
+    private fun clear() {
+        name.clearText()
+        agree(false)
+    }
+
+    fun agree(agreed: Boolean) = mutable.update { it.copy(agreed = agreed, consentError = null) }
 
     fun save(onDone: () -> Unit) {
         if (state.value.busy) return
-        PersonName.error(name.text.toString())?.let { error -> mutable.update { it.copy(error = error) }; return }
         val registering = auth.session.value is Session.NeedsDetails
+        val wrongName = PersonName.error(name.text.toString())
+        val notAgreed = registering && !state.value.agreed
+        mutable.update { it.copy(error = wrongName, consentError = if (notAgreed) "Tick the box to continue." else null) }
+        if (wrongName != null || notAgreed) return
         mutable.update { it.copy(busy = true) }
         viewModelScope.launch {
-            val error = try { auth.saveName(name.text.toString()); null } catch (e: DataException) { e.message }
+            val error = try { auth.saveName(name.text.toString(), if (registering) Consent.VERSION else null); null } catch (e: DataException) { e.message }
             mutable.update { it.copy(busy = false, error = error) }
             if (error != null) return@launch
-            // Registration's view model outlives sign-out: nothing is left for whoever registers next on this phone.
-            if (registering) name.clearText()
+            if (registering) clear()
             onDone()
         }
     }

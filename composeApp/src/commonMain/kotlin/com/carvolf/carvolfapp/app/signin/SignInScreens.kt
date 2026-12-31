@@ -46,6 +46,7 @@ import com.carvolf.carvolfapp.app.AppEnvironment
 import com.carvolf.carvolfapp.app.design.components.BrandLogo
 import com.carvolf.carvolfapp.app.design.components.CvActionBar
 import com.carvolf.carvolfapp.app.design.components.CvButton
+import com.carvolf.carvolfapp.app.design.components.CvCheckRow
 import com.carvolf.carvolfapp.app.design.components.CvCodeBoxes
 import com.carvolf.carvolfapp.app.design.components.CvFieldError
 import com.carvolf.carvolfapp.app.design.components.CvKeypad
@@ -66,6 +67,7 @@ import com.carvolf.carvolfapp.app.screenEnter
 import com.carvolf.carvolfapp.app.screenExit
 import com.carvolf.carvolfapp.app.ui.LegalSheet
 import com.carvolf.carvolfapp.app.ui.LegalText
+import com.carvolf.carvolfapp.shared.model.Consent
 import com.carvolf.carvolfapp.shared.sample.SampleData
 import com.carvolf.carvolfapp.shared.validation.Mobile
 import com.carvolf.carvolfapp.shared.validation.OneTimeCode
@@ -185,6 +187,10 @@ fun DetailsScreen(onBack: (() -> Unit)?, onDone: () -> Unit) {
                 "Your Name", vm.name, Modifier.padding(top = CvSpacing.xxl), placeholder = "First and last name", error = state.error,
                 capitalization = KeyboardCapitalization.Words, autoCorrect = false, inputTransformation = InputTransformation.maxLengthTrim(PersonName.MAX_LENGTH), onDone = { vm.save(onDone) },
             )
+            if (onBack == null) {
+                CvCheckRow(Consent.TEXT, state.agreed, vm::agree, Modifier.padding(top = CvSpacing.lg))
+                state.consentError?.let { CvFieldError(it, Modifier.padding(top = CvSpacing.sm)) }
+            }
         }
     }
 }

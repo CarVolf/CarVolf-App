@@ -5,12 +5,16 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -26,8 +30,12 @@ import com.carvolf.carvolfapp.app.booking.BookScreen
 import com.carvolf.carvolfapp.app.design.CarVolfTheme
 import com.carvolf.carvolfapp.app.design.CvIcons
 import com.carvolf.carvolfapp.app.design.components.CvBottomNav
+import com.carvolf.carvolfapp.app.design.components.CvLoadError
+import com.carvolf.carvolfapp.app.design.components.CvLoading
+import com.carvolf.carvolfapp.app.design.components.CvScreen
 import com.carvolf.carvolfapp.app.design.components.CvTab
 import com.carvolf.carvolfapp.app.design.tokens.CvMotion
+import com.carvolf.carvolfapp.app.design.tokens.CvSpacing
 import com.carvolf.carvolfapp.app.garages.GarageScreen
 import com.carvolf.carvolfapp.app.garages.GaragesScreen
 import com.carvolf.carvolfapp.app.home.HomeScreen
@@ -37,6 +45,7 @@ import com.carvolf.carvolfapp.app.vehicles.AddVehicleScreen
 import com.carvolf.carvolfapp.app.vehicles.VehiclesScreen
 import com.carvolf.carvolfapp.shared.data.AuthRepository
 import com.carvolf.carvolfapp.shared.data.Session
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 
@@ -49,7 +58,8 @@ import org.koin.compose.koinInject
 @Serializable data object NotificationsRoute
 @Serializable data object EditDetailsRoute
 @Serializable data class GarageRoute(val id: String)
-@Serializable data class BookRoute(val garageId: String)
+/** [branchId] null: the garage's main branch. */
+@Serializable data class BookRoute(val garageId: String, val branchId: String? = null)
 @Serializable data class AppointmentRoute(val id: String)
 
 private val TABS = listOf(
@@ -68,7 +78,10 @@ fun App() {
     CarVolfTheme {
         val auth = koinInject<AuthRepository>()
         val session by auth.session.collectAsStateWithLifecycle()
+        val scope = rememberCoroutineScope()
         when (val s = session) {
+            Session.Checking -> CvScreen { CvLoading(Modifier.statusBarsPadding().padding(CvSpacing.page)) }
+            is Session.Unavailable -> CvScreen { CvLoadError(s.message, { scope.launch { auth.reload() } }, Modifier.statusBarsPadding().padding(top = CvSpacing.huge)) }
             Session.SignedOut -> SignInFlow()
             is Session.NeedsDetails -> DetailsScreen(onBack = null, onDone = {})
             is Session.SignedIn -> Main(s)
@@ -121,10 +134,11 @@ private fun Main(session: Session.SignedIn) {
         composable<EditDetailsRoute> { DetailsScreen(onBack = back, onDone = back) }
         composable<VehiclesRoute> { VehiclesScreen(back, onAdd = { nav.navigate(AddVehicleRoute) }) }
         composable<AddVehicleRoute> { AddVehicleScreen(onBack = back, onSaved = back) }
-        composable<GarageRoute> { entry -> GarageScreen(entry.toRoute<GarageRoute>().id, back, onBook = { nav.navigate(BookRoute(it)) }) }
+        composable<GarageRoute> { entry -> GarageScreen(entry.toRoute<GarageRoute>().id, back, onBook = { garageId, branchId -> nav.navigate(BookRoute(garageId, branchId)) }) }
         composable<BookRoute> { entry ->
+            val route = entry.toRoute<BookRoute>()
             BookScreen(
-                entry.toRoute<BookRoute>().garageId, back,
+                route.garageId, route.branchId, back,
                 onAddVehicle = { nav.navigate(AddVehicleRoute) },
                 // The request is sent: Back from the appointment must not return to the form.
                 onSent = { id -> nav.navigate(AppointmentRoute(id)) { popUpTo(HomeRoute) } },

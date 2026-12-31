@@ -127,7 +127,7 @@ fun AppointmentScreen(id: String, onBack: () -> Unit, onBookAgain: (String) -> U
     val environment = koinInject<AppEnvironment>()
     var cancelling by rememberSaveable { mutableStateOf(false) }
     CvScreen(topBar = { CvTopBar("Appointment", onBack) }) {
-        LoadContent(vm) { a ->
+        LoadContent(vm, poll = { it.status.isActive }) { a ->
             CvScroll {
                 TimeHeader(a)
                 CvTimeline(a.timeline(), Modifier.padding(start = CvSpacing.xs, top = CvSpacing.xxl, bottom = CvSpacing.xl))
@@ -198,6 +198,7 @@ private fun SampleGarage(a: Appointment, onChanged: () -> Unit) {
         } else {
             CvButton("Garage Checks In the Car", { respond(AppointmentStatus.CheckedIn) }, kind = ButtonKind.Outline)
             CvButton("Car Not Brought In", { respond(AppointmentStatus.NoShow) }, kind = ButtonKind.Outline)
+            CvButton("Garage Cancels", { respond(AppointmentStatus.Cancelled) }, kind = ButtonKind.Outline)
         }
     }
 }

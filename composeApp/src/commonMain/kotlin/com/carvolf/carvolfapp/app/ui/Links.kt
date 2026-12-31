@@ -17,6 +17,7 @@ import com.carvolf.carvolfapp.app.design.components.CvSheet
 import com.carvolf.carvolfapp.app.design.tokens.CvColors
 import com.carvolf.carvolfapp.app.design.tokens.CvSpacing
 import com.carvolf.carvolfapp.app.design.tokens.CvType
+import com.carvolf.carvolfapp.shared.format.placeLine
 
 /** Opens other apps. [call] only fills in the dialler: the customer places the call. */
 class Links(private val open: (String) -> Unit) {
@@ -42,8 +43,9 @@ fun rememberLinks(): Links {
 fun CallAndDirections(garageName: String, phone: String, address: String, modifier: Modifier = Modifier) {
     val links = rememberLinks()
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(CvSpacing.stack)) {
-        CvButton("Call", { links.call(phone) }, Modifier.weight(1f), ButtonKind.Outline, CvIcons.Phone)
-        CvButton("Directions", { links.directions("$garageName, $address") }, Modifier.weight(1f), ButtonKind.Outline, CvIcons.Navigation)
+        // Garages don't always give a number.
+        if (phone.isNotBlank()) CvButton("Call", { links.call(phone) }, Modifier.weight(1f), ButtonKind.Outline, CvIcons.Phone)
+        CvButton("Directions", { links.directions(placeLine(garageName, address)) }, Modifier.weight(1f), ButtonKind.Outline, CvIcons.Navigation)
     }
 }
 
