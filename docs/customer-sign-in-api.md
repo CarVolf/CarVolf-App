@@ -49,7 +49,7 @@ A first password and a forgotten one are the same steps: `auth/code`, `auth/pass
 As the CarVolf Console's (`packages/core/src/server/auth/fingerprint.ts` on API-CarVolf's branch `Sufiyan/fingerprint-sign-in`, not on its `main`), on the customer tables. The phone makes a P-256 key whose private half can't leave it and signs only after a fingerprint.
 
 - `publicKey` is base64 SPKI. The signature is ECDSA with SHA-256, DER in base64, over `carvolf-customer-fingerprint-v1:` followed by the challenge.
-- A key is accepted only within 15 minutes of signing in (`403 recent_sign_in_required`), so a stolen token can't add one. It lasts 30 days from its last use.
+- A key is accepted only within 15 minutes of signing in (`403 recent_sign_in_required`), so a stolen token can't add one. Later, the Profile switch asks for the password and calls `auth/sign-in` first; someone with only Google logs out and in again. It lasts 30 days from its last use.
 - A challenge lasts 2 minutes and works once.
 - Anything refused is `401 fingerprint_refused`. From `challenge` it means the key has ended, and the app forgets it. From `sign-in` it can be a late challenge, so the app keeps the key.
 - Logging out doesn't end the key. A new password, deleting the account and turning it off in Profile do.

@@ -127,8 +127,10 @@ class ApiBackend internal constructor(
     /** Every way in ends here: the answer is the session with its token. */
     private suspend fun enter(path: String, body: String) {
         val (answer, new) = send(HttpMethod.Post, path, SessionDto.serializer(), body) { it to requireNotNull(it.token) }
+        val old = token
         token = new
         tokens.save(new)
+        if (old != null) end(old)
         show(answer, isNew = false)
     }
 
@@ -163,7 +165,12 @@ class ApiBackend internal constructor(
     override suspend fun signOut() {
         val old = token
         forget()
-        if (old != null) scope.launch {
+        if (old != null) end(old)
+    }
+
+    /** Tells the server that a sign-in is over, if it can be reached. */
+    private fun end(old: String) {
+        scope.launch {
             try { client.send(HttpMethod.Post, "auth/sign-out", old, JsonElement.serializer().nullable) { } } catch (_: DataException) { }
         }
     }

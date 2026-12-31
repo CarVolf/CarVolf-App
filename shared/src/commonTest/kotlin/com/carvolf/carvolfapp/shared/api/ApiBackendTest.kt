@@ -147,6 +147,20 @@ class ApiBackendTest {
     }
 
     @Test
+    fun signingInAgainKeepsTheNewTokenAndEndsTheOldOne() = runTest {
+        val api = signedIn()
+        answer = { error(422, "invalid_credentials", "No.") }
+        assertFailsWith<DataException> { api.signIn("asha@example.com", "wrong") }
+        assertIs<Session.SignedIn>(api.session.value)
+        answer = { if (it.url.encodedPath.endsWith("sign-out")) data("null") else data(ME.dropLast(1) + ""","token":"token-2"}""") }
+        api.signIn("asha@example.com", "Monsoon-42x")
+        runCurrent()
+        assertEquals("token-2", tokens.token)
+        assertEquals("POST /api/customer/v1/auth/sign-out" to "Bearer token-1", last.call to last.bearer)
+        assertIs<Session.SignedIn>(api.session.value)
+    }
+
+    @Test
     fun theFingerprintKeyIsEnrolledAndSignsIn() = runTest {
         val api = signedIn()
         answer = { data("null") }

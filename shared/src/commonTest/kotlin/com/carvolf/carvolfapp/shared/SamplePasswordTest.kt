@@ -3,6 +3,9 @@ package com.carvolf.carvolfapp.shared
 import com.carvolf.carvolfapp.shared.data.DataException
 import com.carvolf.carvolfapp.shared.data.FingerprintEnded
 import com.carvolf.carvolfapp.shared.data.Session
+import com.carvolf.carvolfapp.shared.model.Consent
+import com.carvolf.carvolfapp.shared.model.Fuel
+import com.carvolf.carvolfapp.shared.model.NewVehicle
 import com.carvolf.carvolfapp.shared.sample.SampleBackend
 import com.carvolf.carvolfapp.shared.sample.SampleData
 import kotlinx.coroutines.test.runTest
@@ -11,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -89,6 +93,19 @@ class SamplePasswordTest {
         time += 16.minutes
         assertFailsWith<DataException> { backend.enrol("key") }
         assertFailsWith<FingerprintEnded> { backend.challenge("key") }
+    }
+
+    @Test
+    fun aPasswordGivenWhileSignedInMakesTheSignInFreshAndLosesNothing() = runTest {
+        backend.join("asha@example.com")
+        backend.saveDetails("Asha Verma", "9000000001", Consent.VERSION)
+        backend.add(NewVehicle("RJ14CB7781", "Maruti Suzuki", "Swift VXi", Fuel.Petrol))
+        time += 24.hours
+        assertFailsWith<DataException> { backend.enrol("key") }
+        backend.signIn("asha@example.com", "Monsoon-42x")
+        backend.enrol("key")
+        assertIs<Session.SignedIn>(backend.session.value)
+        assertEquals(1, backend.vehicles().size)
     }
 
     @Test

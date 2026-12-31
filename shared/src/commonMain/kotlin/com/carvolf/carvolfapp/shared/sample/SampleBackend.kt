@@ -143,7 +143,7 @@ class SampleBackend(
     override suspend fun enrol(publicKey: String) {
         call()
         val email = signedInEmail()
-        if (enteredAt.let { it == null || clock.now() - it > RECENT }) refuse("Log out and sign in again, then turn this on within 15 minutes.")
+        if (enteredAt.let { it == null || clock.now() - it > RECENT }) refuse("Log out and sign in again to turn this on.")
         keys[publicKey] = email
     }
 
@@ -174,6 +174,7 @@ class SampleBackend(
 
     /** A known email gets everything saved for it. Only an unknown one is asked for details. */
     private fun enter(email: String, name: String = "") {
+        keep()
         clear()
         enteredAt = clock.now()
         val known = saved[email] ?: returning().takeIf { email == SampleData.RETURNING_EMAIL }
@@ -207,7 +208,7 @@ class SampleBackend(
 
     /** Works without a connection: the customer must always be able to leave. */
     override suspend fun signOut() {
-        (sessionState.value as? Session.SignedIn)?.let { saved[it.customer.email] = Saved(it.customer, vehicles, appointments) }
+        keep()
         clear()
         sessionState.value = Session.SignedOut
     }
@@ -221,6 +222,10 @@ class SampleBackend(
         keys.values.removeAll { it == email }
         clear()
         sessionState.value = Session.SignedOut
+    }
+
+    private fun keep() {
+        (sessionState.value as? Session.SignedIn)?.let { saved[it.customer.email] = Saved(it.customer, vehicles, appointments) }
     }
 
     private fun clear() {

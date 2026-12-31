@@ -73,7 +73,10 @@ interface AuthRepository {
     /** Sets the password and signs in, making the account the first time. Every other sign-in of the account ends. */
     suspend fun setPassword(ticket: PasswordTicket, password: String)
 
-    /** One refusal for a wrong password, an unknown email and an account without a password. */
+    /**
+     * One refusal for a wrong password, an unknown email and an account without a password. Someone already signed in can
+     * prove it is them this way: they stay signed in, freshly.
+     */
     suspend fun signIn(email: String, password: String)
 
     /** Signs in with the ID token Google gave the app. The same email is the same customer as with a code. */
