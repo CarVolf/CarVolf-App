@@ -6,6 +6,7 @@ import com.carvolf.carvolfapp.shared.data.Session
 import com.carvolf.carvolfapp.shared.model.AppointmentStatus
 import com.carvolf.carvolfapp.shared.model.CancelReason
 import com.carvolf.carvolfapp.shared.model.Consent
+import com.carvolf.carvolfapp.shared.model.Customer
 import com.carvolf.carvolfapp.shared.model.Fuel
 import com.carvolf.carvolfapp.shared.model.NewVehicle
 import com.carvolf.carvolfapp.shared.model.ServiceCategory
@@ -32,17 +33,17 @@ class SampleBackendTest {
     private val swift = NewVehicle("rj 14 cb 7781", "Maruti Suzuki", "Swift VXi", Fuel.Petrol)
 
     private suspend fun register(): String {
-        backend.verifyCode("9000000001", "123456")
-        backend.saveName(" Asha Verma ", Consent.VERSION)
+        backend.verifyCode("asha@example.com", "123456")
+        backend.saveDetails(" Asha Verma ", "9000000001", Consent.VERSION)
         return backend.add(swift).id
     }
 
     @Test
     fun aNewCustomerGivesANameThenHasNothingYet() = runTest {
-        backend.requestCode("9000000001")
-        backend.verifyCode("9000000001", "123456")
+        backend.requestCode("asha@example.com")
+        backend.verifyCode("asha@example.com", "123456")
         assertIs<Session.NeedsDetails>(backend.session.value)
-        backend.saveName(" Asha Verma ", Consent.VERSION)
+        backend.saveDetails(" Asha Verma ", "9000000001", Consent.VERSION)
         val session = assertIs<Session.SignedIn>(backend.session.value)
         assertEquals("Asha Verma", session.customer.name)
         assertTrue(session.isNew)
@@ -52,7 +53,7 @@ class SampleBackendTest {
 
     @Test
     fun theReturningCustomerHasACarAGarageAndAnAppointmentAhead() = runTest {
-        backend.verifyCode(SampleData.RETURNING_MOBILE, "000000")
+        backend.verifyCode(SampleData.RETURNING_EMAIL, "000000")
         assertEquals(false, assertIs<Session.SignedIn>(backend.session.value).isNew)
         assertEquals("Maruti Swift VXi", backend.vehicles().single().name)
         assertEquals("Shree Auto Care", backend.yourGarage()?.name)
@@ -61,7 +62,7 @@ class SampleBackendTest {
 
     @Test
     fun anIncompleteCodeIsRefused() = runTest {
-        assertFailsWith<DataException> { backend.verifyCode("9000000001", "12345") }
+        assertFailsWith<DataException> { backend.verifyCode("asha@example.com", "12345") }
         assertEquals(Session.SignedOut, backend.session.value)
     }
 
@@ -124,11 +125,11 @@ class SampleBackendTest {
 
     @Test
     fun registeringNeedsConsentButALaterNameDoesNot() = runTest {
-        backend.verifyCode("9000000001", "123456")
-        assertFailsWith<DataException> { backend.saveName("Asha Verma") }
+        backend.verifyCode("asha@example.com", "123456")
+        assertFailsWith<DataException> { backend.saveDetails("Asha Verma", "9000000001") }
         assertIs<Session.NeedsDetails>(backend.session.value)
-        backend.saveName("Asha Verma", Consent.VERSION)
-        backend.saveName("Asha Sharma")
+        backend.saveDetails("Asha Verma", "9000000001", Consent.VERSION)
+        backend.saveDetails("Asha Sharma", "9000000001")
         assertEquals("Asha Sharma", assertIs<Session.SignedIn>(backend.session.value).customer.name)
     }
 
@@ -160,15 +161,57 @@ class SampleBackendTest {
 
     @Test
     fun signingOutAndDeletingLeaveNothingBehind() = runTest {
-        backend.verifyCode(SampleData.RETURNING_MOBILE, "000000")
+        backend.verifyCode(SampleData.RETURNING_EMAIL, "000000")
         backend.deleteAccount()
         assertEquals(Session.SignedOut, backend.session.value)
         assertFailsWith<DataException> { backend.vehicles() }
         register()
         backend.signOut()
-        backend.verifyCode("9000000002", "123456")
-        backend.saveName("Imran Khan", Consent.VERSION)
+        backend.verifyCode("imran@example.com", "123456")
+        backend.saveDetails("Imran Khan", "9000000002", Consent.VERSION)
         assertTrue(backend.vehicles().isEmpty())
+    }
+
+    @Test
+    fun aKnownEmailGetsItsDetailsCarsAndAppointmentsBackWithoutBeingAsked() = runTest {
+        val car = register()
+        val sent = backend.request(BookingRequest("garage-1", car, listOf("ac"), null, saturday))
+        backend.signOut()
+        assertFailsWith<DataException> { backend.vehicles() }
+
+        backend.verifyCode(" Asha@Example.com ", "123456")
+        assertEquals(Session.SignedIn(Customer("asha@example.com", "9000000001", "Asha Verma"), isNew = false), backend.session.value)
+        assertEquals(car, backend.vehicles().single().id)
+        assertEquals(sent.id, backend.appointments().single().id)
+
+        backend.signOut()
+        backend.signInWithGoogle("token")
+        assertEquals(car, backend.vehicles().single().id, "Google with the same email is the same customer")
+    }
+
+    @Test
+    fun aMobileNumberSomeoneElseUsesOpensNothingOfTheirs() = runTest {
+        register()
+        backend.signOut()
+        backend.verifyCode("imran@example.com", "123456")
+        assertEquals(Session.NeedsDetails("imran@example.com"), backend.session.value)
+        backend.saveDetails("Imran Khan", "9000000001", Consent.VERSION)
+        assertTrue(backend.vehicles().isEmpty())
+    }
+
+    @Test
+    fun googleGivesANewCustomersNameButNotTheMobileNumber() = runTest {
+        backend.signInWithGoogle("token")
+        assertEquals(Session.NeedsDetails(SampleData.GOOGLE_EMAIL, "Asha Verma", ""), backend.session.value)
+        assertFailsWith<DataException> { backend.saveDetails("Asha Verma", "", Consent.VERSION) }
+    }
+
+    @Test
+    fun aDeletedAccountIsNotRemembered() = runTest {
+        register()
+        backend.deleteAccount()
+        backend.verifyCode("asha@example.com", "123456")
+        assertIs<Session.NeedsDetails>(backend.session.value)
     }
 
     @Test

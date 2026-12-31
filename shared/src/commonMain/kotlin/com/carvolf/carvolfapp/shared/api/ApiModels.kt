@@ -30,9 +30,10 @@ import kotlinx.serialization.Serializable
 @Serializable internal data class ErrorBody(val error: ErrorDetail)
 @Serializable internal data class ErrorDetail(val code: String = "", val message: String = "")
 
-@Serializable internal data class MobileBody(val mobile: String)
-@Serializable internal data class CodeBody(val mobile: String, val code: String)
-@Serializable internal data class NameBody(val name: String, val consentVersion: String?)
+@Serializable internal data class EmailBody(val email: String)
+@Serializable internal data class CodeBody(val email: String, val code: String)
+@Serializable internal data class GoogleBody(val idToken: String)
+@Serializable internal data class DetailsBody(val name: String, val mobile: String, val consentVersion: String?)
 @Serializable internal data class VehicleBody(val registration: String, val make: String, val model: String, val fuel: String)
 @Serializable internal data class SearchBody(val query: String, val category: String?)
 @Serializable internal data class CancelBody(val reason: String)
@@ -47,9 +48,9 @@ internal data class BookingBody(
     val preferredTime: String,
 )
 
-@Serializable internal data class CustomerDto(val mobile: String, val name: String)
+@Serializable internal data class CustomerDto(val email: String, val mobile: String? = null, val name: String = "")
 
-/** The answer to a right code has a [token]; the other sign-in answers don't. */
+/** The answer to a right code or a Google sign-in has a [token]; the other sign-in answers don't. */
 @Serializable internal data class SessionDto(val state: String, val customer: CustomerDto, val token: String? = null)
 
 @Serializable
@@ -61,8 +62,10 @@ internal data class VehicleDto(val id: String, val registration: String, val mak
 @Serializable internal data class HolidayDto(val day: String, val name: String)
 
 @Serializable
-internal data class ServiceDto(val id: String, val name: String, val minutes: Int, val pricePaise: Long? = null, val priceIncludesTax: Boolean? = null) {
-    fun toModel() = GarageService(id, name, minutes, pricePaise, priceIncludesTax)
+internal data class ServiceDto(
+    val id: String, val name: String, val minutes: Int, val pricePaise: Long? = null, val priceIncludesTax: Boolean? = null, val priceFrom: Boolean = false,
+) {
+    fun toModel() = GarageService(id, name, minutes, pricePaise, priceIncludesTax, priceFrom)
 }
 
 @Serializable

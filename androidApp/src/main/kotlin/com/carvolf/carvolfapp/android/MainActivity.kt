@@ -23,6 +23,7 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         super.onCreate(savedInstanceState)
-        setContent { App(playIntro = savedInstanceState == null) }
+        val google = BuildConfig.GOOGLE_WEB_CLIENT_ID.takeIf { it.isNotEmpty() }?.let { CredentialGoogleSignIn(this, it) }
+        setContent { App(google, playIntro = savedInstanceState == null) }
     }
 }

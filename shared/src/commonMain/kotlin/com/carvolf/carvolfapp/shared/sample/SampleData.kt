@@ -28,8 +28,12 @@ import kotlinx.datetime.plus
  */
 object SampleData {
     /** Signs in as a customer who already has a car and appointments. */
-    const val RETURNING_MOBILE = "9829012345"
+    const val RETURNING_EMAIL = "ramesh@example.com"
+    internal const val RETURNING_MOBILE = "9829012345"
     const val RETURNING_NAME = "Ramesh Sharma"
+    /** Who Continue with Google signs in: a new customer, whose name Google already gave. */
+    const val GOOGLE_EMAIL = "asha@example.com"
+    internal const val GOOGLE_NAME = "Asha Verma"
     internal const val FULLY_BOOKED = "Fully booked that day"
 
     val vehicles = listOf(
@@ -54,7 +58,7 @@ object SampleData {
             hours(LocalTime(9, 30), LocalTime(19, 30), DayOfWeek.SUNDAY),
             setOf(ServiceCategory.Periodic, ServiceCategory.Ac, ServiceCategory.Brakes), "Periodic service, AC, brakes",
             listOf(
-                GarageService("periodic", "Periodic service", 180, rupees(3499)),
+                GarageService("periodic", "Periodic service", 180, rupees(3499), priceFrom = true),
                 GarageService("ac", "AC service", 120, rupees(1899)),
                 GarageService("brake-pads", "Brake pads, front", 60, rupees(2250)),
             ),

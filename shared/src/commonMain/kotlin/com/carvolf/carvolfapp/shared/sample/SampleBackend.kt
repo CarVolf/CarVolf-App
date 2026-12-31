@@ -22,6 +22,7 @@ import com.carvolf.carvolfapp.shared.model.Garage
 import com.carvolf.carvolfapp.shared.model.NewVehicle
 import com.carvolf.carvolfapp.shared.model.ServiceCategory
 import com.carvolf.carvolfapp.shared.model.Vehicle
+import com.carvolf.carvolfapp.shared.validation.Email
 import com.carvolf.carvolfapp.shared.validation.Mobile
 import com.carvolf.carvolfapp.shared.validation.OneTimeCode
 import com.carvolf.carvolfapp.shared.validation.PersonName
@@ -38,8 +39,8 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Stands in for the server: everything is kept in memory and is gone when the app is closed. It applies the rules the
- * real server will, so screens meet the same refusals. Any 6-digit code signs in. [SampleData.RETURNING_MOBILE] is a
- * customer with a car and appointments; every other number is a new customer.
+ * real server will, so screens meet the same refusals. Any 6-digit code signs in. [SampleData.RETURNING_EMAIL] is a
+ * customer with a car and appointments; every other email is a new customer the first time, and is remembered after.
  */
 class SampleBackend(
     private val clock: Clock = Clock.System,
@@ -52,6 +53,10 @@ class SampleBackend(
     private var vehicles = listOf<Vehicle>()
     private var appointments = listOf<Appointment>()
     private var nextId = 1
+
+    /** What is saved for a customer who signed out, by email. */
+    private class Saved(val customer: Customer, val vehicles: List<Vehicle>, val appointments: List<Appointment>)
+    private val saved = mutableMapOf<String, Saved>()
 
     /** Debug control: every call fails, to see the error states. */
     val failing = MutableStateFlow(false)
@@ -74,40 +79,59 @@ class SampleBackend(
     /** Nothing is saved between runs, so there is never anything to ask about. */
     override suspend fun reload() = Unit
 
-    override suspend fun requestCode(mobile: String) {
+    override suspend fun requestCode(email: String) {
         call()
-        Mobile.error(mobile)?.let(::refuse)
+        Email.error(email)?.let(::refuse)
     }
 
-    override suspend fun verifyCode(mobile: String, code: String) {
+    override suspend fun verifyCode(email: String, code: String) {
         call()
-        Mobile.error(mobile)?.let(::refuse)
+        Email.error(email)?.let(::refuse)
         if (!OneTimeCode.isComplete(code)) refuse("Enter the 6-digit code.")
-        if (mobile == SampleData.RETURNING_MOBILE) {
-            vehicles = SampleData.vehicles
-            appointments = SampleData.appointments(now())
-            sessionState.value = Session.SignedIn(Customer(mobile, SampleData.RETURNING_NAME), isNew = false)
-        } else {
-            clear()
-            sessionState.value = Session.NeedsDetails(mobile)
-        }
+        enter(Email.normalise(email))
     }
 
-    override suspend fun saveName(name: String, consentVersion: String?) {
+    /** The token isn't read: it is always the same made-up person. */
+    override suspend fun signInWithGoogle(idToken: String) {
+        call()
+        enter(SampleData.GOOGLE_EMAIL, SampleData.GOOGLE_NAME)
+    }
+
+    /** A known email gets everything saved for it. Only an unknown one is asked for details. */
+    private fun enter(email: String, name: String = "") {
+        clear()
+        val known = saved[email] ?: returning().takeIf { email == SampleData.RETURNING_EMAIL }
+        if (known == null) {
+            sessionState.value = Session.NeedsDetails(email, name)
+            return
+        }
+        vehicles = known.vehicles
+        appointments = known.appointments
+        sessionState.value = Session.SignedIn(known.customer, isNew = false)
+    }
+
+    private fun returning() = Saved(
+        Customer(SampleData.RETURNING_EMAIL, SampleData.RETURNING_MOBILE, SampleData.RETURNING_NAME), SampleData.vehicles, SampleData.appointments(now()),
+    )
+
+    override suspend fun saveDetails(name: String, mobile: String, consentVersion: String?) {
         call()
         PersonName.error(name)?.let(::refuse)
+        Mobile.error(mobile)?.let(::refuse)
+        val number = Mobile.normalise(mobile)
         sessionState.value = when (val s = sessionState.value) {
             is Session.NeedsDetails -> {
                 if (consentVersion == null) refuse("Agree to how CarVolf uses your details first.")
-                Session.SignedIn(Customer(s.mobile, name.trim()), isNew = true)
+                Session.SignedIn(Customer(s.email, number, name.trim()), isNew = true)
             }
-            is Session.SignedIn -> s.copy(customer = s.customer.copy(name = name.trim()))
+            is Session.SignedIn -> s.copy(customer = s.customer.copy(name = name.trim(), mobile = number))
             Session.SignedOut, Session.Checking, is Session.Unavailable -> refuse("Sign in again.")
         }
     }
 
     /** Works without a connection: the customer must always be able to leave. */
     override suspend fun signOut() {
+        (sessionState.value as? Session.SignedIn)?.let { saved[it.customer.email] = Saved(it.customer, vehicles, appointments) }
         clear()
         sessionState.value = Session.SignedOut
     }
@@ -115,6 +139,7 @@ class SampleBackend(
     override suspend fun deleteAccount() {
         call()
         requireSignedIn()
+        (sessionState.value as? Session.SignedIn)?.let { saved -= it.customer.email }
         clear()
         sessionState.value = Session.SignedOut
     }

@@ -69,6 +69,7 @@ fun AccountScreen(customer: Customer, onEditDetails: () -> Unit, onVehicles: () 
                     CvInitials(customer.name, large = true, round = true)
                     Column(Modifier.weight(1f)) {
                         Text(customer.name, style = CvType.cardTitle, color = CvColors.ink)
+                        Text(customer.email, style = CvType.body, color = CvColors.textSecondary)
                         Text("+91 ${Mobile.display(customer.mobile)}", style = CvType.body, color = CvColors.textSecondary)
                     }
                 }
@@ -92,11 +93,11 @@ fun AccountScreen(customer: Customer, onEditDetails: () -> Unit, onVehicles: () 
     legal?.let { LegalSheet(it) { legal = null } }
     when (leaving) {
         Leaving.SignOut -> CvConfirmSheet(
-            "Sign out?", "You will need a new code to sign in again.", "Sign Out", vm::signOut, { leaving = null }, action.busy, action.error, "Stay Signed In",
+            "Sign out?", "You can sign in again with the same email. Your cars and appointments stay saved.", "Sign Out", vm::signOut, { leaving = null }, action.busy, action.error, "Stay Signed In",
         )
         Leaving.Delete -> CvConfirmSheet(
             "Delete your account?",
-            "Your name, mobile number and vehicles are removed from CarVolf. Garages keep the invoices and job records they already have. This cannot be undone.",
+            "Your name, email, mobile number and vehicles are removed from CarVolf. Garages keep the invoices and job records they already have. This cannot be undone.",
             "Delete Account", vm::deleteAccount, { leaving = null; vm.clearAction() }, action.busy, action.error, "Keep Account",
         )
         null -> Unit

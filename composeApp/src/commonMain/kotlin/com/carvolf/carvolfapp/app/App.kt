@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +44,8 @@ import com.carvolf.carvolfapp.app.garages.GarageScreen
 import com.carvolf.carvolfapp.app.garages.GaragesScreen
 import com.carvolf.carvolfapp.app.home.HomeScreen
 import com.carvolf.carvolfapp.app.signin.DetailsScreen
+import com.carvolf.carvolfapp.app.signin.GoogleSignIn
+import com.carvolf.carvolfapp.app.signin.LocalGoogleSignIn
 import com.carvolf.carvolfapp.app.signin.SignInFlow
 import com.carvolf.carvolfapp.app.splash.SplashIntro
 import com.carvolf.carvolfapp.app.vehicles.AddVehicleScreen
@@ -78,14 +81,20 @@ internal val screenExit: ExitTransition = fadeOut(tween(CvMotion.FAST))
 
 /**
  * The whole app. What is open follows the session: sign-in, the new customer's details, or the main screens.
- * [playIntro] plays the launch intro over it first: a fresh launch only, never a recreated activity.
+ * Without [google] there is no Google button. [playIntro] plays the launch intro over the app first: a fresh launch only,
+ * never a recreated activity.
  */
 @Composable
-fun App(playIntro: Boolean = false) {
+fun App(google: GoogleSignIn? = null, playIntro: Boolean = false) {
     CarVolfTheme {
         val auth = koinInject<AuthRepository>()
         val session by auth.session.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()
+        var wasSignedIn by remember { mutableStateOf(false) }
+        LaunchedEffect(session) {
+            if (session == Session.SignedOut && wasSignedIn) google?.forget()
+            wasSignedIn = session is Session.SignedIn || session is Session.NeedsDetails
+        }
         var introShowing by remember { mutableStateOf(playIntro) }
         // The app is built once the intro's picture has settled, so its first composition can't stutter the motion.
         var appVisible by remember { mutableStateOf(!playIntro) }
@@ -94,7 +103,7 @@ fun App(playIntro: Boolean = false) {
             if (appVisible) when (val s = session) {
                 Session.Checking -> CvScreen { CvLoading() }
                 is Session.Unavailable -> CvScreen { CvLoadError(s.message, { scope.launch { auth.reload() } }, Modifier.statusBarsPadding().padding(top = CvSpacing.huge)) }
-                Session.SignedOut -> SignInFlow()
+                Session.SignedOut -> CompositionLocalProvider(LocalGoogleSignIn provides google) { SignInFlow() }
                 is Session.NeedsDetails -> DetailsScreen(onBack = null, onDone = {})
                 is Session.SignedIn -> Main(s)
             }

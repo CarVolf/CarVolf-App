@@ -30,8 +30,11 @@ sealed interface Session {
 
     data object SignedOut : Session
 
-    /** The code was right, but this is a new customer who has not given a name yet. */
-    data class NeedsDetails(val mobile: String) : Session
+    /**
+     * Signed in, but CarVolf doesn't have both a name and a mobile number for this [email] yet. [name] and [mobile] are
+     * what it does have, or empty. A customer whose details are saved goes straight to [SignedIn].
+     */
+    data class NeedsDetails(val email: String, val name: String = "", val mobile: String = "") : Session
 
     /** [isNew] on the first sign-in, so the app can go on to Add Vehicle. */
     data class SignedIn(val customer: Customer, val isNew: Boolean) : Session
@@ -43,12 +46,15 @@ interface AuthRepository {
     /** Asks again who is signed in, after [Session.Unavailable]. Reports through [session] and never throws. */
     suspend fun reload()
 
-    /** Sends a one-time code to this ten-digit number. */
-    suspend fun requestCode(mobile: String)
-    suspend fun verifyCode(mobile: String, code: String)
+    /** Emails a one-time code to this address. */
+    suspend fun requestCode(email: String)
+    suspend fun verifyCode(email: String, code: String)
 
-    /** Finishes registration, which needs the version of the [Consent] they agreed to, or changes the name later. */
-    suspend fun saveName(name: String, consentVersion: String? = null)
+    /** Signs in with the ID token Google gave the app. The same email is the same customer as with a code. */
+    suspend fun signInWithGoogle(idToken: String)
+
+    /** Finishes registration, which needs the version of the [Consent] they agreed to, or changes the details later. */
+    suspend fun saveDetails(name: String, mobile: String, consentVersion: String? = null)
 
     /** Always works, without a connection too. */
     suspend fun signOut()

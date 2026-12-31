@@ -14,6 +14,7 @@ import com.carvolf.carvolfapp.shared.model.Garage
 import com.carvolf.carvolfapp.shared.model.NewVehicle
 import com.carvolf.carvolfapp.shared.model.ServiceCategory
 import com.carvolf.carvolfapp.shared.model.Vehicle
+import com.carvolf.carvolfapp.shared.validation.Email
 import com.carvolf.carvolfapp.shared.validation.Mobile
 import com.carvolf.carvolfapp.shared.validation.Registration
 import io.ktor.client.engine.HttpClientEngine
@@ -84,11 +85,12 @@ class ApiBackend internal constructor(
 
     // Sign-in
 
+    /** The server decides whether anything is still missing: it knows what is saved for this email. */
     private fun show(answer: SessionDto, isNew: Boolean) {
-        val mobile = Mobile.normalise(answer.customer.mobile)
+        val (email, mobile, name) = answer.customer.run { Triple(email, Mobile.normalise(mobile.orEmpty()), name) }
         sessionState.value = when (answer.state) {
-            "signed_in" -> Session.SignedIn(Customer(mobile, answer.customer.name), isNew)
-            else -> Session.NeedsDetails(mobile)
+            "signed_in" -> Session.SignedIn(Customer(email, mobile, name), isNew)
+            else -> Session.NeedsDetails(email, name, mobile)
         }
     }
 
@@ -104,19 +106,26 @@ class ApiBackend internal constructor(
         }
     }
 
-    override suspend fun requestCode(mobile: String) =
-        tell(HttpMethod.Post, "auth/code", client.encode(MobileBody.serializer(), MobileBody(mobile)))
+    override suspend fun requestCode(email: String) =
+        tell(HttpMethod.Post, "auth/code", client.encode(EmailBody.serializer(), EmailBody(Email.normalise(email))))
 
-    override suspend fun verifyCode(mobile: String, code: String) {
-        val (answer, new) = send(HttpMethod.Post, "auth/verify", SessionDto.serializer(), client.encode(CodeBody.serializer(), CodeBody(mobile, code))) { it to requireNotNull(it.token) }
+    override suspend fun verifyCode(email: String, code: String) =
+        signIn("auth/verify", client.encode(CodeBody.serializer(), CodeBody(Email.normalise(email), code)))
+
+    override suspend fun signInWithGoogle(idToken: String) =
+        signIn("auth/google", client.encode(GoogleBody.serializer(), GoogleBody(idToken)))
+
+    private suspend fun signIn(path: String, body: String) {
+        val (answer, new) = send(HttpMethod.Post, path, SessionDto.serializer(), body) { it to requireNotNull(it.token) }
         token = new
         tokens.save(new)
         show(answer, isNew = false)
     }
 
-    override suspend fun saveName(name: String, consentVersion: String?) {
+    override suspend fun saveDetails(name: String, mobile: String, consentVersion: String?) {
         val asked = token
-        val answer = send(HttpMethod.Patch, "me", SessionDto.serializer(), client.encode(NameBody.serializer(), NameBody(name.trim(), consentVersion))) { it }
+        val body = DetailsBody(name.trim(), Mobile.normalise(mobile), consentVersion)
+        val answer = send(HttpMethod.Patch, "me", SessionDto.serializer(), client.encode(DetailsBody.serializer(), body)) { it }
         if (asked != token) return
         val before = sessionState.value
         show(answer, isNew = before is Session.NeedsDetails || (before as? Session.SignedIn)?.isNew == true)

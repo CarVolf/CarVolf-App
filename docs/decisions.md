@@ -12,7 +12,10 @@ All made by the owner on 31 Dec 2026.
 | Design | The owner's Figma design system is the reference: [CarVolf App](https://www.figma.com/design/z93WE43TVTY6tWh3uuSdjT/Mobile-App-Design-System?node-id=745-5409). Its look applies to the screens this app has; its other features (payments, estimates, tracking, membership, reviews) are not in this version |
 | Launch | An animated intro on white, from the owner's `design/splash-screen.svg`. It replaces the black logo on yellow |
 | Loading | The garage app's loading logo: the colour logo with its stripes filling from the left |
-| Shape | Buttons, chips and time choices are pills. Fields have 8dp corners, except the mobile number on Sign In, which is a pill. This app only |
+| Sign-in | Google or a code sent by email, for now. No SMS. The verified email is the customer; the mobile number is asked for once so garages can call, and is not verified |
+| Known customers | Someone whose details are saved goes straight in, with their cars, garages and appointments. Only missing details are asked for |
+| Shape | Buttons, chips and time choices are pills. Fields have 8dp corners. This app only |
+| Google button | White with Google's own colours and G, as its branding rules require. The only icon that is not Lucide |
 | Chosen items | Chips, days, times, fuel and the current tab are yellow with near-black text |
 | Text colours | Figma's grey-blue, green and red are darkened in the app, because as drawn they are too faint to read on white |
 | Service prices | Each garage decides whether customers see them |
@@ -26,7 +29,8 @@ How to run on sample data or on an API is in the README, under Which data.
 
 Not decided:
 
-- the SMS provider;
+- whether a garage's service history links by a matching email alone, or only once the garage accepts (`docs/customer-sign-in-api.md`);
+- the Google Web client ID. No release can be built until it is set;
 - whether garages on the Free plan can take bookings;
 - the live address of the customer API. No release can be built until it is set;
 - the consent wording on Your Details. It is a draft that a lawyer has to approve, and the Terms and Privacy Policy are not written.
