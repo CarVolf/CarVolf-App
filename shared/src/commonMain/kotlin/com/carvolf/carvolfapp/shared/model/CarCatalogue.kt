@@ -22,4 +22,8 @@ object CarCatalogue {
 
     fun models(make: String): List<String> = makes.firstOrNull { it.name == make }?.models.orEmpty()
     fun shortName(make: String): String = makes.firstOrNull { it.name == make }?.shortName ?: make
+
+    /** "Maruti Swift VXi" for "Maruti Suzuki Swift VXi": the everyday name of a car named by its make and model. */
+    fun everydayName(name: String): String =
+        makes.firstOrNull { name.startsWith("${it.name} ") }?.let { it.shortName + name.removePrefix(it.name) } ?: name
 }

@@ -206,7 +206,7 @@ private fun CancelSheet(a: Appointment, busy: Boolean, error: String?, onCancel:
     var reason by rememberSaveable { mutableStateOf<CancelReason?>(null) }
     var checked by rememberSaveable { mutableStateOf(false) }
     CvSheet("Cancel this appointment?", onDismiss) {
-        Text("${a.garage.name} will be told. This cannot be undone.", style = CvType.body, color = CvColors.textSecondary)
+        Text("${a.garage.name} will see that you cancelled. This cannot be undone.", style = CvType.body, color = CvColors.textSecondary)
         CvSelectField("Reason", CancelReason.entries, reason, { reason = it }, { it.label }, placeholder = "Choose a reason", error = if (checked && reason == null) "Choose a reason." else null)
         error?.let { CvInlineError(it) }
         CvButton("Cancel Appointment", { checked = true; reason?.let(onCancel) }, kind = ButtonKind.Danger, loading = busy)
