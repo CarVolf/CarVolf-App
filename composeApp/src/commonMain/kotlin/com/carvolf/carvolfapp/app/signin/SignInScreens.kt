@@ -33,6 +33,7 @@ import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
@@ -134,10 +135,12 @@ private fun SignInScreen(vm: SignInViewModel, onSignedIn: (String) -> Unit, onEm
     val environment = koinInject<AppEnvironment>()
     val google = if (environment.sampleData) SampleGoogleSignIn else LocalGoogleSignIn.current
     val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val autofill = LocalAutofillManager.current
     var legal by rememberSaveable { mutableStateOf<LegalText?>(null) }
     // PasswordSaver asks about saving it, so Android's autofill must not ask as well.
-    val signIn = { focus.clearFocus(); autofill?.cancel(); vm.signIn(onSignedIn) }
+    // Only the keyboard goes: letting go of the field can move the cursor to Email, which opens the keyboard again.
+    val signIn = { keyboard?.hide(); autofill?.cancel(); vm.signIn(onSignedIn) }
     CvScreen {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             CvSignInPhoto(Modifier.statusBarsPadding())
@@ -247,9 +250,9 @@ private fun CodeScreen(vm: SignInViewModel, onRight: () -> Unit, onBack: () -> U
 @Composable
 private fun NewPasswordScreen(vm: SignInViewModel, onSignedIn: (String) -> Unit, onBack: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
-    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val autofill = LocalAutofillManager.current
-    val save = { focus.clearFocus(); autofill?.cancel(); vm.setPassword(onSignedIn) }
+    val save = { keyboard?.hide(); autofill?.cancel(); vm.setPassword(onSignedIn) }
     CvScreen(topBar = { CvTopBar("", onBack) }) {
         CvScroll {
             Text("Set Your Password", style = CvType.hero, color = CvColors.ink, modifier = Modifier.padding(top = CvSpacing.lg).semantics { heading() })
