@@ -1,0 +1,175 @@
+package com.carvolf.carvolfapp.app.signin
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.maxLengthTrim
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.withLink
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.carvolf.carvolfapp.app.AppEnvironment
+import com.carvolf.carvolfapp.app.design.components.BrandLogo
+import com.carvolf.carvolfapp.app.design.components.CvActionBar
+import com.carvolf.carvolfapp.app.design.components.CvButton
+import com.carvolf.carvolfapp.app.design.components.CvCodeBoxes
+import com.carvolf.carvolfapp.app.design.components.CvFieldError
+import com.carvolf.carvolfapp.app.design.components.CvKeypad
+import com.carvolf.carvolfapp.app.design.components.CvMobileField
+import com.carvolf.carvolfapp.app.design.components.CvPlate
+import com.carvolf.carvolfapp.app.design.components.CvSampleNotice
+import com.carvolf.carvolfapp.app.design.components.CvScreen
+import com.carvolf.carvolfapp.app.design.components.CvScroll
+import com.carvolf.carvolfapp.app.design.components.CvTextField
+import com.carvolf.carvolfapp.app.design.components.CvTextLink
+import com.carvolf.carvolfapp.app.design.components.CvTopBar
+import com.carvolf.carvolfapp.app.design.components.PlateSize
+import com.carvolf.carvolfapp.app.design.tokens.CvColors
+import com.carvolf.carvolfapp.app.design.tokens.CvSize
+import com.carvolf.carvolfapp.app.design.tokens.CvSpacing
+import com.carvolf.carvolfapp.app.design.tokens.CvType
+import com.carvolf.carvolfapp.app.screenEnter
+import com.carvolf.carvolfapp.app.screenExit
+import com.carvolf.carvolfapp.app.ui.LegalSheet
+import com.carvolf.carvolfapp.app.ui.LegalText
+import com.carvolf.carvolfapp.shared.sample.SampleData
+import com.carvolf.carvolfapp.shared.validation.Mobile
+import com.carvolf.carvolfapp.shared.validation.OneTimeCode
+import com.carvolf.carvolfapp.shared.validation.PersonName
+import kotlinx.serialization.Serializable
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+
+@Serializable private data object MobileRoute
+@Serializable private data object CodeRoute
+
+@Composable
+fun SignInFlow() {
+    val vm = koinViewModel<SignInViewModel>()
+    val nav = rememberNavController()
+    NavHost(nav, startDestination = MobileRoute, enterTransition = { screenEnter }, exitTransition = { screenExit }) {
+        composable<MobileRoute> { MobileScreen(vm, onSent = { nav.navigate(CodeRoute) { launchSingleTop = true } }) }
+        composable<CodeRoute> { CodeScreen(vm, onBack = { nav.popBackStack() }) }
+    }
+}
+
+@Composable
+private fun MobileScreen(vm: SignInViewModel, onSent: () -> Unit) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val environment = koinInject<AppEnvironment>()
+    val focus = LocalFocusManager.current
+    var legal by rememberSaveable { mutableStateOf<LegalText?>(null) }
+    val send = { focus.clearFocus(); vm.sendCode(onSent) }
+    CvScreen {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxWidth().background(CvColors.primary).statusBarsPadding().padding(horizontal = CvSpacing.xxl).padding(top = CvSpacing.xxxl, bottom = CvSpacing.huge)) {
+                BrandLogo()
+                Text(
+                    "Book your car's next service", style = CvType.hero, color = CvColors.ink,
+                    modifier = Modifier.widthIn(max = CvSize.plateMax).padding(top = CvSpacing.huge).semantics { heading() },
+                )
+                CvPlate(SampleData.vehicles.first().registration, Modifier.padding(top = CvSpacing.huge).widthIn(max = CvSize.plateMax), PlateSize.Large)
+            }
+            Column(Modifier.padding(horizontal = CvSpacing.page).padding(top = CvSpacing.xxl, bottom = CvSpacing.xxl).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(CvSpacing.lg)) {
+                CvMobileField("Mobile Number", vm.mobile, onDone = send, error = state.mobileError)
+                CvButton("Send Code", send, loading = state.busy)
+                ConsentText { legal = it }
+                if (environment.sampleData) {
+                    CvSampleNotice("Sample data. No message is sent and any 6-digit code works. ${Mobile.display(SampleData.RETURNING_MOBILE)} signs in with a car and appointments; any other number is a new customer.")
+                }
+            }
+        }
+    }
+    legal?.let { LegalSheet(it) { legal = null } }
+}
+
+@Composable
+private fun ConsentText(onOpen: (LegalText) -> Unit) {
+    val strong = TextLinkStyles(CvType.bodyStrong.toSpanStyle().copy(color = CvColors.ink, fontSize = CvType.note.fontSize))
+    val text = remember(strong) {
+        buildAnnotatedString {
+            append("We'll text you a 6-digit code. By continuing you agree to the ")
+            withLink(LinkAnnotation.Clickable("terms", strong) { onOpen(LegalText.Terms) }) { append("Terms") }
+            append(" and ")
+            withLink(LinkAnnotation.Clickable("privacy", strong) { onOpen(LegalText.Privacy) }) { append("Privacy Policy") }
+            append(".")
+        }
+    }
+    Text(text, style = CvType.note, color = CvColors.textMuted, modifier = Modifier.padding(horizontal = CvSpacing.noteInset))
+}
+
+@Composable
+private fun CodeScreen(vm: SignInViewModel, onBack: () -> Unit) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    CvScreen(
+        topBar = { CvTopBar("", onBack) },
+        bottomBar = { CvKeypad(vm::type, vm::delete, Modifier.background(CvColors.keypad).navigationBarsPadding()) },
+    ) {
+        CvScroll {
+            Text("Enter the 6-digit code", style = CvType.title, color = CvColors.ink, modifier = Modifier.padding(top = CvSpacing.lg).semantics { heading() })
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Sent to +91 ${Mobile.display(vm.mobile.text.toString())}.", style = CvType.body, color = CvColors.textMuted)
+                CvTextLink("Change", onBack)
+            }
+            CvCodeBoxes(state.code, Modifier.padding(top = CvSpacing.sm), error = state.codeError != null)
+            state.codeError?.let { CvFieldError(it, Modifier.padding(top = CvSpacing.sm)) }
+            CvButton("Verify", vm::verify, Modifier.padding(top = CvSpacing.xl), enabled = OneTimeCode.isComplete(state.code), loading = state.busy)
+            Column(Modifier.fillMaxWidth().padding(top = CvSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (state.resendIn > 0) {
+                    Text("Send a new code in 0:${state.resendIn.toString().padStart(2, '0')}", style = CvType.body, color = CvColors.textMuted, modifier = Modifier.padding(CvSpacing.md))
+                } else {
+                    CvTextLink("Send New Code", vm::resend)
+                }
+            }
+        }
+    }
+}
+
+/** Your Details: after the code for a new customer ([onBack] null: there is nothing to go back to), or from Account. */
+@Composable
+fun DetailsScreen(onBack: (() -> Unit)?, onDone: () -> Unit) {
+    val vm = koinViewModel<DetailsViewModel>()
+    val state by vm.state.collectAsStateWithLifecycle()
+    CvScreen(
+        topBar = if (onBack == null) null else ({ CvTopBar("Your Details", onBack) }),
+        bottomBar = { CvActionBar { CvButton(if (onBack == null) "Continue" else "Save", { vm.save(onDone) }, loading = state.busy) } },
+    ) {
+        CvScroll(if (onBack == null) Modifier.statusBarsPadding() else Modifier) {
+            if (onBack == null) {
+                Text("What is your name?", style = CvType.title, color = CvColors.ink, modifier = Modifier.padding(top = CvSpacing.huge).semantics { heading() })
+                Text("Garages see it when you book.", style = CvType.body, color = CvColors.textMuted, modifier = Modifier.padding(top = CvSpacing.xs))
+            }
+            CvTextField(
+                "Your Name", vm.name, Modifier.padding(top = CvSpacing.xxl), placeholder = "First and last name", error = state.error,
+                capitalization = KeyboardCapitalization.Words, autoCorrect = false, inputTransformation = InputTransformation.maxLengthTrim(PersonName.MAX_LENGTH), onDone = { vm.save(onDone) },
+            )
+        }
+    }
+}

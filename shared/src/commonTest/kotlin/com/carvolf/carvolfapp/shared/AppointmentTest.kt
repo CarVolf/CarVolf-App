@@ -10,6 +10,7 @@ import com.carvolf.carvolfapp.shared.model.AppointmentStatus.NoShow
 import com.carvolf.carvolfapp.shared.model.AppointmentStatus.Requested
 import com.carvolf.carvolfapp.shared.model.CancelReason
 import com.carvolf.carvolfapp.shared.model.StepState
+import com.carvolf.carvolfapp.shared.model.garageUpdates
 import com.carvolf.carvolfapp.shared.model.past
 import com.carvolf.carvolfapp.shared.model.timeline
 import com.carvolf.carvolfapp.shared.model.upcoming
@@ -63,5 +64,13 @@ class AppointmentTest {
         val all = SampleData.appointments(now)
         assertEquals(listOf("appointment-1"), all.upcoming().map { it.id })
         assertEquals(listOf("appointment-2", "appointment-3", "appointment-4"), all.past().map { it.id })
+    }
+
+    @Test
+    fun updatesAreWhatTheGarageDidLatestFirst() {
+        val updates = SampleData.appointments(now).garageUpdates()
+        assertEquals("Shree Auto Care confirmed 2 Jan, 10:00 am.", updates.first().detail)
+        assertEquals(updates.sortedByDescending { it.at }, updates)
+        assertTrue(updates.none { it.appointmentId == "appointment-3" }, "the customer cancelled that one before the garage answered")
     }
 }

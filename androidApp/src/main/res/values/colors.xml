@@ -1,0 +1,5 @@
+<resources>
+    <!-- The same values as CvColors (composeApp design/tokens/Colors.kt), for what Android draws before the app does. -->
+    <color name="brand">#FFD600</color>
+    <color name="window_background">#FFFFFF</color>
+</resources>

@@ -1,0 +1,25 @@
+package com.carvolf.carvolfapp.android
+
+import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.carvolf.carvolfapp.app.App
+
+/**
+ * The only activity, and the launcher entry. It starts in Theme.CarVolf.Starting, the AndroidX splash.
+ * Don't add a separate splash activity: two launch activities show the splash twice.
+ */
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+        // The app is light only, so bar icons are dark whatever the phone's theme.
+        val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        super.onCreate(savedInstanceState)
+        setContent { App() }
+    }
+}

@@ -1,0 +1,106 @@
+package com.carvolf.carvolfapp.app.design.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import com.carvolf.carvolfapp.app.design.CvIcons
+import com.carvolf.carvolfapp.app.design.tokens.CvColors
+import com.carvolf.carvolfapp.app.design.tokens.CvIcon
+import com.carvolf.carvolfapp.app.design.tokens.CvRadius
+import com.carvolf.carvolfapp.app.design.tokens.CvSize
+import com.carvolf.carvolfapp.app.design.tokens.CvSpacing
+import com.carvolf.carvolfapp.app.design.tokens.CvType
+
+/** A screen: fixed [topBar], content, and [bottomBar] that stays above the keyboard. */
+@Composable
+fun CvScreen(modifier: Modifier = Modifier, topBar: (@Composable () -> Unit)? = null, bottomBar: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxSize().background(CvColors.surface).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (topBar != null) Box(Modifier.widthIn(max = CvSize.contentMax).statusBarsPadding()) { topBar() }
+        Column(Modifier.weight(1f).widthIn(max = CvSize.contentMax).fillMaxWidth(), content = content)
+        bottomBar?.invoke()
+    }
+}
+
+/** Scrolling content with the screen's side margins. */
+@Composable
+fun CvScroll(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = CvSpacing.page).padding(bottom = CvSpacing.xxl), content = content)
+}
+
+/** Back arrow and, on most screens, a title. */
+@Composable
+fun CvTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().heightIn(min = CvSize.topBar).padding(start = CvSpacing.xs, end = CvSpacing.page), verticalAlignment = Alignment.CenterVertically) {
+        CvIconButton(CvIcons.ChevronLeft, "Back", onBack)
+        Text(title, style = CvType.barTitle, color = CvColors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+    }
+}
+
+/** The title of a tab, which has no back arrow. */
+@Composable
+fun CvTabTitle(title: String, modifier: Modifier = Modifier) {
+    Text(
+        title, style = CvType.title, color = CvColors.ink,
+        modifier = modifier.fillMaxWidth().padding(horizontal = CvSpacing.page).padding(top = CvSpacing.lg, bottom = CvSpacing.md).semantics { heading() },
+    )
+}
+
+/** The screen's main button, fixed at the bottom under a hairline. */
+@Composable
+fun CvActionBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().background(CvColors.surface), horizontalAlignment = Alignment.CenterHorizontally) {
+        CvDivider()
+        Column(
+            Modifier.widthIn(max = CvSize.contentMax).navigationBarsPadding().padding(horizontal = CvSpacing.page, vertical = CvSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(CvSpacing.sm), content = content,
+        )
+    }
+}
+
+data class CvTab(val label: String, val icon: ImageVector)
+
+@Composable
+fun CvBottomNav(tabs: List<CvTab>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().background(CvColors.surface), horizontalAlignment = Alignment.CenterHorizontally) {
+        CvDivider()
+        Row(Modifier.widthIn(max = CvSize.contentMax).navigationBarsPadding().padding(horizontal = CvSpacing.sm).padding(top = CvSpacing.xs, bottom = CvSpacing.sm)) {
+            tabs.forEachIndexed { i, tab ->
+                val on = i == selected
+                Column(
+                    Modifier.weight(1f).selectable(on, role = Role.Tab) { onSelect(i) }.padding(vertical = CvSpacing.xs),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(CvSpacing.xs),
+                ) {
+                    Box(
+                        Modifier.size(CvSize.navPillWidth, CvSize.navPillHeight).background(if (on) CvColors.primary else CvColors.surface, CvRadius.pill),
+                        contentAlignment = Alignment.Center,
+                    ) { CvIconImage(tab.icon, Modifier.size(CvIcon.lg), if (on) CvColors.ink else CvColors.textMuted) }
+                    Text(tab.label, style = CvType.nav, color = if (on) CvColors.ink else CvColors.textMuted, maxLines = 1)
+                }
+            }
+        }
+    }
+}

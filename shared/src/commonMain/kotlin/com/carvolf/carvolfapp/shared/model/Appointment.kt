@@ -111,3 +111,22 @@ fun Appointment.timeline(): List<TimelineStep> {
 /** Upcoming: still active, soonest first. Past: everything else, latest first. */
 fun List<Appointment>.upcoming(): List<Appointment> = filter { it.status.isActive }.sortedBy { it.time }
 fun List<Appointment>.past(): List<Appointment> = filterNot { it.status.isActive }.sortedByDescending { it.time }
+
+/** Something the garage did, for the Notifications screen. */
+data class GarageUpdate(val appointmentId: String, val title: String, val detail: String, val at: LocalDateTime)
+
+/** Latest first. The customer's own actions are left out: they know about those. */
+fun List<Appointment>.garageUpdates(): List<GarageUpdate> = flatMap { a ->
+    val confirmed = a.confirmedAt?.let {
+        GarageUpdate(a.id, "Appointment confirmed", "${a.garage.name} confirmed ${formatDayTime(a.confirmedFor ?: a.requestedFor)}.", it)
+    }
+    val closed = a.closedAt?.let { at ->
+        when (a.status) {
+            AppointmentStatus.Declined -> GarageUpdate(a.id, "Request declined", "${a.garage.name}: ${a.declineReason?.label ?: "no reason given"}.", at)
+            AppointmentStatus.CheckedIn -> GarageUpdate(a.id, "Car checked in", "${a.garage.name} has your ${a.vehicle.name}.", at)
+            AppointmentStatus.NoShow -> GarageUpdate(a.id, "Appointment missed", "${a.garage.name} marked your car as not brought in.", at)
+            else -> null
+        }
+    }
+    listOfNotNull(confirmed, closed)
+}.sortedByDescending { it.at }
