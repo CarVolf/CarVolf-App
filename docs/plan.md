@@ -16,7 +16,7 @@ Later, each as its own release: service history, live job status, estimate appro
 |---|---|
 | Schema, migrations, garage screens, business rules | `CarVolf/BMS-CarVolf` |
 | Endpoints under `/api/customer/v1` and the customer sign-in | `CarVolf/API-CarVolf` |
-| The app: Kotlin Multiplatform with Compose, Android first, as the BMS app | Its own folder beside this one, `Customer-CarVolf App`. Its `docs/decisions.md` holds the approved design decisions |
+| The app: Kotlin Multiplatform with Compose, Android first, as the BMS app | Its own folder beside this one, `CarVolf-App`. Its `docs/decisions.md` holds the approved design decisions |
 
 Customer endpoints never share a handler with the staff `/api/v1`. The app uses a single `MainActivity` with `Theme.SplashScreen`; there is no separate splash activity.
 

@@ -41,6 +41,7 @@ import com.carvolf.carvolfapp.app.design.components.CvTextField
 import com.carvolf.carvolfapp.app.design.components.CvTopBar
 import com.carvolf.carvolfapp.app.design.tokens.CvColors
 import com.carvolf.carvolfapp.app.design.tokens.CvSpacing
+import com.carvolf.carvolfapp.app.design.tokens.CvStroke
 import com.carvolf.carvolfapp.app.design.tokens.CvType
 import com.carvolf.carvolfapp.app.ui.Load
 import com.carvolf.carvolfapp.app.ui.LoadContent
@@ -152,14 +153,14 @@ private fun BookingForm(data: BookData, form: BookForm, problem: TextFieldState,
     var choosing by rememberSaveable { mutableStateOf(false) }
 
     CvCard(Modifier.padding(top = CvSpacing.xs), onClick = if (data.vehicles.size > 1) ({ choosing = true }) else null) {
-        VehicleLine(vehicle, "${garage.name}, ${garage.area}")
+        VehicleLine(vehicle, "${garage.name},\n${garage.area}")
         if (data.vehicles.size > 1) Text("Change Vehicle", style = CvType.bodyStrong, color = CvColors.ink, modifier = Modifier.padding(top = CvSpacing.sm))
     }
 
     val workError = if (form.checked) form.workError(garage, problem.text.toString()) else null
     if (garage.hasServiceList) {
         CvSectionTitle("What does it need?")
-        CvCard {
+        CvCard(rows = true) {
             garage.services.forEachIndexed { i, service ->
                 if (i > 0) CvDivider()
                 CvCheckRow(service.name, service.id in form.serviceIds, { on -> edit { copy(serviceIds = if (on) serviceIds + service.id else serviceIds - service.id) } })
@@ -177,7 +178,8 @@ private fun BookingForm(data: BookData, form: BookForm, problem: TextFieldState,
     CvSectionTitle("Day")
     BoxWithConstraints {
         // Five days fit the width, as designed; the rest scroll in.
-        val width = (maxWidth - CvSpacing.sm * (VISIBLE_DAYS - 1)) / VISIBLE_DAYS
+        // A hair less, so rounding to pixels never clips the fifth.
+        val width = (maxWidth - CvSpacing.sm * (VISIBLE_DAYS - 1)) / VISIBLE_DAYS - CvStroke.thin
         LazyRow(horizontalArrangement = Arrangement.spacedBy(CvSpacing.sm)) {
             items(data.days) { day -> CvDay(day, day == form.day, garage.hours.isOpenOn(day), { edit { copy(day = day) } }, Modifier.width(width)) }
         }

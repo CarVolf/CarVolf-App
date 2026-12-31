@@ -71,14 +71,14 @@ fun AccountScreen(customer: Customer, onEditDetails: () -> Unit, onVehicles: () 
                     CvIconButton(CvIcons.Pencil, "Edit your details", onEditDetails, outlined = true)
                 }
             }
-            CvCard(Modifier.padding(top = CvSpacing.stack)) {
+            CvCard(Modifier.padding(top = CvSpacing.stack), rows = true) {
                 CvMenuRow("Your Vehicles", onVehicles, icon = CvIcons.Car)
                 CvDivider()
                 CvMenuRow("Terms", { legal = LegalText.Terms }, icon = CvIcons.Info)
                 CvDivider()
                 CvMenuRow("Privacy Policy", { legal = LegalText.Privacy }, icon = CvIcons.Info)
             }
-            CvCard(Modifier.padding(top = CvSpacing.stack)) {
+            CvCard(Modifier.padding(top = CvSpacing.stack), rows = true) {
                 CvMenuRow("Sign Out", { leaving = Leaving.SignOut }, icon = CvIcons.LogOut, chevron = false)
                 CvDivider()
                 CvMenuRow("Delete Account", { vm.clearAction(); leaving = Leaving.Delete }, icon = CvIcons.Trash, danger = true, chevron = false)
@@ -108,5 +108,5 @@ private fun SampleControls() {
     val failing by backend.failing.collectAsStateWithLifecycle()
     CvSectionTitle("Sample Data")
     CvSampleNotice("This build uses sample data. Nothing is sent anywhere, and everything is reset when the app closes.")
-    CvCard(Modifier.padding(top = CvSpacing.stack)) { CvCheckRow("Make loading fail", failing, { backend.failing.value = it }) }
+    CvCard(Modifier.padding(top = CvSpacing.stack), rows = true) { CvCheckRow("Make loading fail", failing, { backend.failing.value = it }) }
 }

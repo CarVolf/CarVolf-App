@@ -61,12 +61,12 @@ fun CvIconImage(icon: ImageVector, modifier: Modifier = Modifier, tint: Color = 
     Icon(icon, contentDescription = null, tint = tint, modifier = modifier.size(CvIcon.lg))
 }
 
-/** A white card with a hairline border; tappable when [onClick] is given. */
+/** A white card with a hairline border; tappable when [onClick] is given. [rows]: its rows bring their own height, so it adds little above and below. */
 @Composable
-fun CvCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun CvCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, rows: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val base = modifier.fillMaxWidth()
     val border = BorderStroke(CvStroke.thin, CvColors.cardBorder)
-    val inner: @Composable () -> Unit = { Column(Modifier.padding(CvSpacing.card), content = content) }
+    val inner: @Composable () -> Unit = { Column(Modifier.padding(horizontal = CvSpacing.card, vertical = if (rows) CvSpacing.xxs else CvSpacing.card), content = content) }
     if (onClick == null) {
         Surface(modifier = base, shape = CvRadius.card, color = CvColors.surface, border = border, content = inner)
     } else {
