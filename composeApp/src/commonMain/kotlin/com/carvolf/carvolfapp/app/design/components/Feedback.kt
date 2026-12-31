@@ -1,10 +1,5 @@
 package com.carvolf.carvolfapp.app.design.components
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -26,16 +22,13 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -43,7 +36,6 @@ import androidx.compose.ui.text.style.TextAlign
 import com.carvolf.carvolfapp.app.design.CvIcons
 import com.carvolf.carvolfapp.app.design.tokens.CvColors
 import com.carvolf.carvolfapp.app.design.tokens.CvIcon
-import com.carvolf.carvolfapp.app.design.tokens.CvMotion
 import com.carvolf.carvolfapp.app.design.tokens.CvRadius
 import com.carvolf.carvolfapp.app.design.tokens.CvSize
 import com.carvolf.carvolfapp.app.design.tokens.CvSpacing
@@ -82,13 +74,10 @@ fun CvInlineError(message: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Grey card shapes while a list or page loads. */
+/** A page, or the rest of one, while it loads: the loading logo, centred in the space there is. */
 @Composable
-fun CvLoading(modifier: Modifier = Modifier, cards: Int = 3) {
-    val pulse by rememberInfiniteTransition().animateFloat(1f, 0.5f, infiniteRepeatable(tween(CvMotion.PULSE), RepeatMode.Reverse))
-    Column(modifier.fillMaxWidth().semantics { contentDescription = "Loading" }, verticalArrangement = Arrangement.spacedBy(CvSpacing.stack)) {
-        repeat(cards) { Box(Modifier.fillMaxWidth().height(CvSize.textArea).alpha(pulse).background(CvColors.muted, CvRadius.card)) }
-    }
+fun CvLoading(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize().padding(vertical = CvSpacing.huge), contentAlignment = Alignment.Center) { CvLogoLoader() }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -1,5 +1,6 @@
 package com.carvolf.carvolfapp.app.design.tokens
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
@@ -73,6 +74,7 @@ object CvSize {
     val shortcut = 84.dp
     val badge = 24.dp
     val logoWidth = 142.dp
+    val loaderWidth = 176.dp
     val textArea = 120.dp
     /** Content never runs wider than this; it is centred on a tablet. */
     val contentMax = 560.dp
@@ -88,5 +90,10 @@ object CvIcon {
 
 object CvMotion {
     const val FAST = 120
-    const val PULSE = 900
+    /** The launch intro uncovering the app. */
+    const val SLOW = 200
+    /** One pass of the loading logo: the stripes clear, fill from the left, then hold. */
+    const val LOADER = 1600
+    /** Things leaving the screen. */
+    val exit = CubicBezierEasing(0.4f, 0f, 1f, 1f)
 }

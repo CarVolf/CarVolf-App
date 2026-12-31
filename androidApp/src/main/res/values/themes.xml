@@ -5,10 +5,11 @@
         <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
     </style>
 
-    <!-- Launch theme: the AndroidX splash (black logo on the brand yellow), then Theme.CarVolf. -->
+    <!-- Launch theme: the AndroidX splash, then Theme.CarVolf. Plain white: the logo arrives in the
+         intro that follows. The empty icon is needed, or Android 12 and later show the launcher icon. -->
     <style name="Theme.CarVolf.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/brand</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
+        <item name="windowSplashScreenBackground">@color/window_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_empty</item>
         <item name="postSplashScreenTheme">@style/Theme.CarVolf</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>

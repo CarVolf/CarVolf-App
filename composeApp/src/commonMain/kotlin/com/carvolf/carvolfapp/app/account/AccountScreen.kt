@@ -117,7 +117,7 @@ fun AccountScreen(
         CvTabTitle("Profile", Modifier.statusBarsPadding())
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = CvSpacing.lg), verticalArrangement = Arrangement.spacedBy(CvSpacing.lg)) {
             CustomerCard(customer, data, Modifier.padding(horizontal = CvSpacing.page))
-            LoadContent(vm, cards = 1) { LinkedVehicles(it.vehicles, customer.name, onVehicles, onAddVehicle, Modifier.padding(horizontal = CvSpacing.page)) }
+            LoadContent(vm) { LinkedVehicles(it.vehicles, customer.name, onVehicles, onAddVehicle, Modifier.padding(horizontal = CvSpacing.page)) }
             Column(Modifier.padding(horizontal = CvSpacing.page), verticalArrangement = Arrangement.spacedBy(CvSpacing.lg)) {
                 CvCard(rows = true) { CvMenuRow("Notifications", onNotifications, icon = CvIcons.Bell) }
                 data?.garage?.let { garage ->

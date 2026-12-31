@@ -7,9 +7,11 @@ All made by the owner on 31 Dec 2026.
 | Platform | Native Android first, not a web app |
 | App name | CarVolf (home screen and Google Play) |
 | Application ID | `com.carvolf.carvolfapp` (debug builds add `.debug`). Permanent once published |
-| Logo | The CarVolf logo in one black colour, without the word GARAGE. The only exception is the garage photo on Sign In, which has the colour logo in it |
+| Logo | The CarVolf logo in one black colour, without the word GARAGE. The colour logo with GARAGE appears in three places only: the garage photo on Sign In, the launch intro and the loading logo |
 | Brand colour | `#FFD600`, with near-black text and icons on it. This app only |
 | Design | The owner's Figma design system is the reference: [CarVolf App](https://www.figma.com/design/z93WE43TVTY6tWh3uuSdjT/Mobile-App-Design-System?node-id=745-5409). Its look applies to the screens this app has; its other features (payments, estimates, tracking, membership, reviews) are not in this version |
+| Launch | An animated intro on white, from the owner's `design/splash-screen.svg`. It replaces the black logo on yellow |
+| Loading | The garage app's loading logo: the colour logo with its stripes filling from the left |
 | Sign-in | Google or a code sent by email, for now. No SMS. The verified email is the customer; the mobile number is asked for once so garages can call, and is not verified |
 | Known customers | Someone whose details are saved goes straight in, with their cars, garages and appointments. Only missing details are asked for |
 | Shape | Buttons, chips and time choices are pills. Fields have 8dp corners. This app only |
