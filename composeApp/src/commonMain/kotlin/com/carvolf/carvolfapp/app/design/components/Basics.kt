@@ -3,7 +3,6 @@ package com.carvolf.carvolfapp.app.design.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,10 +22,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -43,11 +44,13 @@ import com.carvolf.carvolfapp.app.design.tokens.CvSpacing
 import com.carvolf.carvolfapp.app.design.tokens.CvStroke
 import com.carvolf.carvolfapp.app.design.tokens.CvType
 import com.carvolf.carvolfapp.app.design.tokens.LOGO_ASPECT
+import com.carvolf.carvolfapp.app.design.tokens.Tone
 import com.carvolf.carvolfapp.app.design.tokens.carVolfLogo
+import com.carvolf.carvolfapp.app.resources.Res
+import com.carvolf.carvolfapp.app.resources.sign_in_garage
 import com.carvolf.carvolfapp.shared.format.initials
-import com.carvolf.carvolfapp.shared.format.shortMonth
 import com.carvolf.carvolfapp.shared.model.AppointmentStatus
-import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.painterResource
 
 /** The only way to show the wordmark: one near-black colour, without GARAGE. */
 @Composable
@@ -55,6 +58,19 @@ fun BrandLogo(modifier: Modifier = Modifier) {
     val logo = remember { carVolfLogo(CvColors.ink) }
     Image(logo, contentDescription = "CarVolf", modifier = modifier.width(CvSize.logoWidth).aspectRatio(LOGO_ASPECT))
 }
+
+/** The garage at the top of Sign In, cropped as in the Figma design. The picture carries its own colour logo. */
+@Composable
+fun CvSignInPhoto(modifier: Modifier = Modifier) {
+    Image(
+        painterResource(Res.drawable.sign_in_garage), contentDescription = "CarVolf garage", contentScale = ContentScale.Crop,
+        alignment = BiasAlignment(0f, PHOTO_BIAS), modifier = modifier.fillMaxWidth().aspectRatio(PHOTO_ASPECT),
+    )
+}
+
+/** 432 by 220 in Figma, starting 320 down a picture 576 tall. */
+private const val PHOTO_ASPECT = 432f / 220f
+private const val PHOTO_BIAS = 320f / (576f - 220f) * 2 - 1
 
 @Composable
 fun CvIconImage(icon: ImageVector, modifier: Modifier = Modifier, tint: Color = CvColors.ink) {
@@ -74,10 +90,46 @@ fun CvCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, rows: B
     }
 }
 
-/** The yellow block: the plate on Add Vehicle, the time on Appointment. */
+/** The yellow block behind the plate on Add Vehicle. */
 @Composable
-fun CvHighlight(modifier: Modifier = Modifier, active: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth().background(if (active) CvColors.primary else CvColors.muted, CvRadius.card), content = content)
+fun CvHighlight(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().background(CvColors.primary, CvRadius.card), content = content)
+}
+
+/** The grey card that sums up a booking, above the white ones. */
+@Composable
+fun CvSummaryCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    val border = BorderStroke(CvStroke.thin, CvColors.cardBorder)
+    val inner: @Composable () -> Unit = { Column(Modifier.padding(horizontal = CvSpacing.card, vertical = CvSpacing.md), content = content) }
+    if (onClick == null) Surface(modifier.fillMaxWidth(), CvRadius.field, CvColors.muted, border = border, content = inner)
+    else Surface(onClick, modifier.fillMaxWidth(), shape = CvRadius.field, color = CvColors.muted, border = border, content = inner)
+}
+
+/** A white card with its own title over a hairline. */
+@Composable
+fun CvSectionCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    CvCard(modifier) {
+        Text(title, style = CvType.section, color = CvColors.textSecondary, modifier = Modifier.semantics { heading() })
+        CvDivider(Modifier.padding(vertical = CvSpacing.md))
+        content()
+    }
+}
+
+/** A few words on a tint: a service, a registration number, "In 2 Days". */
+@Composable
+fun CvTag(text: String, modifier: Modifier = Modifier, tone: Tone = CvColors.info) {
+    Text(
+        text, style = CvType.tag, color = tone.content, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = modifier.background(tone.background, CvRadius.tag).padding(horizontal = CvSpacing.sm, vertical = CvSpacing.xs),
+    )
+}
+
+/** An icon on a rounded square. Yellow in a menu, near-black with a yellow icon on a service. */
+@Composable
+fun CvIconTile(icon: ImageVector, modifier: Modifier = Modifier, dark: Boolean = false) {
+    Box(modifier.size(CvSize.tile).background(if (dark) CvColors.ink else CvColors.primary, CvRadius.tile), contentAlignment = Alignment.Center) {
+        CvIconImage(icon, Modifier.size(CvIcon.md), if (dark) CvColors.primary else CvColors.ink)
+    }
 }
 
 @Composable
@@ -86,36 +138,24 @@ fun CvDivider(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().heigh
 @Composable
 fun CvSectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
-        text, style = CvType.section, color = CvColors.ink,
+        text, style = CvType.section, color = CvColors.textSecondary,
         modifier = modifier.padding(top = CvSpacing.section, bottom = CvSpacing.sectionTitle).semantics { heading() },
     )
 }
 
-/** Small grey text under a group, lined up with the text inside the pills. */
+/** Small grey text under a group, or beside a field. */
 @Composable
 fun CvNote(text: String, modifier: Modifier = Modifier) {
     Text(text, style = CvType.note, color = CvColors.textMuted, modifier = modifier.padding(horizontal = CvSpacing.noteInset))
 }
 
-/** A garage's initials. Decorative: its name is always beside it. */
+/** A garage's initials, or a person's when [round]. Decorative: the name is always beside it. */
 @Composable
-fun CvInitials(name: String, modifier: Modifier = Modifier, large: Boolean = false) {
+fun CvInitials(name: String, modifier: Modifier = Modifier, large: Boolean = false, round: Boolean = false) {
     Box(
-        modifier.size(if (large) CvSize.tileLarge else CvSize.tile).background(CvColors.muted, CvRadius.tile).clearAndSetSemantics { },
+        modifier.size(if (large) CvSize.tileLarge else CvSize.tile).background(CvColors.muted, if (round) CvRadius.pill else CvRadius.tile).clearAndSetSemantics { },
         contentAlignment = Alignment.Center,
-    ) { Text(initials(name), style = if (large) CvType.cardTitle else CvType.price, color = CvColors.ink) }
-}
-
-/** The black day tile on an appointment. */
-@Composable
-fun CvDateTile(date: LocalDate, modifier: Modifier = Modifier) {
-    Column(
-        modifier.width(CvSize.dateTileWidth).heightIn(min = CvSize.dateTileHeight).background(CvColors.ink, CvRadius.tile).padding(vertical = CvSpacing.xs),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-    ) {
-        Text(date.day.toString(), style = CvType.title, color = CvColors.onInk)
-        Text(date.shortMonth, style = CvType.note, color = CvColors.onInk)
-    }
+    ) { Text(initials(name), style = if (large) CvType.title else CvType.price, color = CvColors.accent) }
 }
 
 @Composable
@@ -129,17 +169,17 @@ fun CvStatusBadge(status: AppointmentStatus, modifier: Modifier = Modifier) {
         AppointmentStatus.NoShow -> CvColors.warning to CvIcons.TriangleAlert
     }
     Row(
-        modifier.heightIn(min = CvSize.badge).background(tone.background, CvRadius.pill).padding(horizontal = CvSpacing.stack),
+        modifier.heightIn(min = CvSize.badge).background(tone.background, CvRadius.tag).padding(horizontal = CvSpacing.sm),
         horizontalArrangement = Arrangement.spacedBy(CvSpacing.xs), verticalAlignment = Alignment.CenterVertically,
     ) {
         CvIconImage(icon, Modifier.size(CvIcon.sm), tone.content)
-        Text(status.label, style = CvType.note.copy(fontWeight = CvType.label.fontWeight), color = tone.content)
+        Text(status.label, style = CvType.tag, color = tone.content)
     }
 }
 
-/** Text that opens something. Near-black and heavier, never yellow. */
+/** Text that opens something. Blue, never yellow. */
 @Composable
-fun CvTextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = CvColors.ink, style: TextStyle = CvType.bodyStrong) {
+fun CvTextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = CvColors.accent, style: TextStyle = CvType.bodyStrong) {
     Box(
         modifier.clip(CvRadius.pill).clickable(role = Role.Button, onClick = onClick).heightIn(min = CvSize.touch).padding(horizontal = CvSpacing.sm),
         contentAlignment = Alignment.Center,
@@ -150,7 +190,7 @@ fun CvTextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 @Composable
 fun CvInfoRow(icon: ImageVector, title: String, detail: String, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CvSpacing.md)) {
-        CvIconImage(icon, Modifier.size(CvIcon.md))
+        CvIconImage(icon, Modifier.size(CvIcon.lg), CvColors.accent)
         Column(Modifier.weight(1f)) {
             Text(title, style = CvType.item, color = CvColors.ink)
             Text(detail, style = CvType.body, color = CvColors.textSecondary)
@@ -158,7 +198,7 @@ fun CvInfoRow(icon: ImageVector, title: String, detail: String, modifier: Modifi
     }
 }
 
-/** A tappable settings row. */
+/** A tappable settings row, its icon on a yellow tile. */
 @Composable
 fun CvMenuRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, detail: String? = null, danger: Boolean = false, chevron: Boolean = true) {
     val color = if (danger) CvColors.danger else CvColors.ink
@@ -166,7 +206,7 @@ fun CvMenuRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier,
         modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = CvSize.touch).padding(vertical = CvSpacing.sm),
         horizontalArrangement = Arrangement.spacedBy(CvSpacing.md), verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) CvIconImage(icon, Modifier.size(CvIcon.md), color)
+        if (icon != null) CvIconTile(icon)
         Column(Modifier.weight(1f)) {
             Text(title, style = CvType.item, color = color)
             if (detail != null) Text(detail, style = CvType.note, color = CvColors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -179,7 +219,7 @@ fun CvMenuRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 @Composable
 fun CvSampleNotice(text: String, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().background(CvColors.info.background, CvRadius.card).border(CvStroke.thin, CvColors.info.background, CvRadius.card).padding(CvSpacing.md),
+        modifier.fillMaxWidth().background(CvColors.info.background, CvRadius.field).padding(CvSpacing.md),
         horizontalArrangement = Arrangement.spacedBy(CvSpacing.sm),
     ) {
         CvIconImage(CvIcons.Info, Modifier.size(CvIcon.md), CvColors.info.content)

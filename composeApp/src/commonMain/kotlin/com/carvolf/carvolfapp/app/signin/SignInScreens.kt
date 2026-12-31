@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -43,7 +42,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.carvolf.carvolfapp.app.AppEnvironment
-import com.carvolf.carvolfapp.app.design.components.BrandLogo
 import com.carvolf.carvolfapp.app.design.components.CvActionBar
 import com.carvolf.carvolfapp.app.design.components.CvButton
 import com.carvolf.carvolfapp.app.design.components.CvCheckRow
@@ -51,16 +49,14 @@ import com.carvolf.carvolfapp.app.design.components.CvCodeBoxes
 import com.carvolf.carvolfapp.app.design.components.CvFieldError
 import com.carvolf.carvolfapp.app.design.components.CvKeypad
 import com.carvolf.carvolfapp.app.design.components.CvMobileField
-import com.carvolf.carvolfapp.app.design.components.CvPlate
 import com.carvolf.carvolfapp.app.design.components.CvSampleNotice
 import com.carvolf.carvolfapp.app.design.components.CvScreen
 import com.carvolf.carvolfapp.app.design.components.CvScroll
+import com.carvolf.carvolfapp.app.design.components.CvSignInPhoto
 import com.carvolf.carvolfapp.app.design.components.CvTextField
 import com.carvolf.carvolfapp.app.design.components.CvTextLink
 import com.carvolf.carvolfapp.app.design.components.CvTopBar
-import com.carvolf.carvolfapp.app.design.components.PlateSize
 import com.carvolf.carvolfapp.app.design.tokens.CvColors
-import com.carvolf.carvolfapp.app.design.tokens.CvSize
 import com.carvolf.carvolfapp.app.design.tokens.CvSpacing
 import com.carvolf.carvolfapp.app.design.tokens.CvType
 import com.carvolf.carvolfapp.app.screenEnter
@@ -104,15 +100,12 @@ private fun MobileScreen(vm: SignInViewModel, onSent: () -> Unit) {
     val send = { focus.clearFocus(); vm.sendCode(onSent) }
     CvScreen {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            Column(Modifier.fillMaxWidth().background(CvColors.primary).statusBarsPadding().padding(horizontal = CvSpacing.xxl).padding(top = CvSpacing.xxxl, bottom = CvSpacing.huge)) {
-                BrandLogo()
-                Text(
-                    "Book your car's next service", style = CvType.hero, color = CvColors.ink,
-                    modifier = Modifier.widthIn(max = CvSize.plateMax).padding(top = CvSpacing.huge).semantics { heading() },
-                )
-                CvPlate(SampleData.vehicles.first().registration, Modifier.padding(top = CvSpacing.huge).widthIn(max = CvSize.plateMax), PlateSize.Large)
-            }
+            CvSignInPhoto(Modifier.statusBarsPadding())
             Column(Modifier.padding(horizontal = CvSpacing.page).padding(top = CvSpacing.xxl, bottom = CvSpacing.xxl).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(CvSpacing.lg)) {
+                Column(verticalArrangement = Arrangement.spacedBy(CvSpacing.xs)) {
+                    Text("Sign In", style = CvType.hero, color = CvColors.ink, modifier = Modifier.semantics { heading() })
+                    Text("Book your car's next service", style = CvType.body, color = CvColors.textSecondary)
+                }
                 Column(Modifier.bringIntoViewRequester(form), verticalArrangement = Arrangement.spacedBy(CvSpacing.lg)) {
                     CvMobileField("Mobile Number", vm.mobile, onDone = send, error = state.mobileError)
                     CvButton("Send Code", send, loading = state.busy)
@@ -129,7 +122,7 @@ private fun MobileScreen(vm: SignInViewModel, onSent: () -> Unit) {
 
 @Composable
 private fun ConsentText(onOpen: (LegalText) -> Unit) {
-    val strong = TextLinkStyles(CvType.bodyStrong.toSpanStyle().copy(color = CvColors.ink, fontSize = CvType.note.fontSize))
+    val strong = TextLinkStyles(CvType.bodyStrong.toSpanStyle().copy(color = CvColors.accent, fontSize = CvType.note.fontSize))
     val text = remember(strong) {
         buildAnnotatedString {
             append("We'll text you a 6-digit code. By continuing you agree to the ")
@@ -150,7 +143,7 @@ private fun CodeScreen(vm: SignInViewModel, onBack: () -> Unit) {
         bottomBar = { CvKeypad(vm::type, vm::delete, Modifier.background(CvColors.keypad).navigationBarsPadding()) },
     ) {
         CvScroll {
-            Text("Enter the 6-digit code", style = CvType.title, color = CvColors.ink, modifier = Modifier.padding(top = CvSpacing.lg).semantics { heading() })
+            Text("Enter the 6-digit code", style = CvType.hero, color = CvColors.ink, modifier = Modifier.padding(top = CvSpacing.lg).semantics { heading() })
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Sent to +91 ${Mobile.display(vm.mobile.text.toString())}.", style = CvType.body, color = CvColors.textMuted)
                 CvTextLink("Change", onBack)
@@ -180,7 +173,7 @@ fun DetailsScreen(onBack: (() -> Unit)?, onDone: () -> Unit) {
     ) {
         CvScroll(if (onBack == null) Modifier.statusBarsPadding() else Modifier) {
             if (onBack == null) {
-                Text("What is your name?", style = CvType.title, color = CvColors.ink, modifier = Modifier.padding(top = CvSpacing.huge).semantics { heading() })
+                Text("What is your name?", style = CvType.hero, color = CvColors.ink, modifier = Modifier.padding(top = CvSpacing.huge).semantics { heading() })
                 Text("Garages see it when you book.", style = CvType.body, color = CvColors.textMuted, modifier = Modifier.padding(top = CvSpacing.xs))
             }
             CvTextField(

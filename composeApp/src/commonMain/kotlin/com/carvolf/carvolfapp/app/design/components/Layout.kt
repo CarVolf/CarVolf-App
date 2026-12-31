@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -23,9 +24,14 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -62,7 +68,7 @@ fun CvScroll(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
 @Composable
 fun CvTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().heightIn(min = CvSize.topBar).padding(start = CvSpacing.xs, end = CvSpacing.page), verticalAlignment = Alignment.CenterVertically) {
-        CvIconButton(CvIcons.ChevronLeft, "Back", onBack)
+        CvIconButton(CvIcons.ChevronLeft, "Back", onBack, tint = CvColors.accent)
         Text(title, style = CvType.barTitle, color = CvColors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
     }
 }
@@ -71,16 +77,15 @@ fun CvTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 fun CvTabTitle(title: String, modifier: Modifier = Modifier) {
     Text(
-        title, style = CvType.title, color = CvColors.ink,
-        modifier = modifier.fillMaxWidth().padding(horizontal = CvSpacing.page).padding(top = CvSpacing.lg, bottom = CvSpacing.md).semantics { heading() },
+        title, style = CvType.barTitle, color = CvColors.ink,
+        modifier = modifier.fillMaxWidth().padding(horizontal = CvSpacing.page).padding(top = CvSpacing.xl, bottom = CvSpacing.lg).semantics { heading() },
     )
 }
 
-/** The screen's main button, fixed at the bottom under a hairline. */
+/** The screen's main buttons, fixed at the bottom. */
 @Composable
 fun CvActionBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth().background(CvColors.surface), horizontalAlignment = Alignment.CenterHorizontally) {
-        CvDivider()
         Column(
             Modifier.widthIn(max = CvSize.contentMax).navigationBarsPadding().padding(horizontal = CvSpacing.page, vertical = CvSpacing.md),
             verticalArrangement = Arrangement.spacedBy(CvSpacing.sm), content = content,
@@ -92,19 +97,22 @@ data class CvTab(val label: String, val icon: ImageVector)
 
 @Composable
 fun CvBottomNav(tabs: List<CvTab>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    // Out of the way while typing, so search results keep their room.
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime
+    val typing by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    if (typing) return
     Column(modifier.fillMaxWidth().background(CvColors.surface), horizontalAlignment = Alignment.CenterHorizontally) {
         CvDivider()
-        Row(Modifier.widthIn(max = CvSize.contentMax).navigationBarsPadding().padding(horizontal = CvSpacing.sm).padding(top = CvSpacing.xs, bottom = CvSpacing.sm)) {
+        Row(Modifier.widthIn(max = CvSize.contentMax).navigationBarsPadding().padding(horizontal = CvSpacing.sm).padding(vertical = CvSpacing.sm), horizontalArrangement = Arrangement.spacedBy(CvSpacing.xs)) {
             tabs.forEachIndexed { i, tab ->
                 val on = i == selected
                 Column(
-                    Modifier.weight(1f).selectable(on, role = Role.Tab) { onSelect(i) }.semantics { contentDescription = tab.label }.padding(vertical = CvSpacing.xs),
+                    Modifier.weight(1f).clip(CvRadius.block).background(if (on) CvColors.primary else CvColors.surface)
+                        .selectable(on, role = Role.Tab) { onSelect(i) }.semantics { contentDescription = tab.label }.padding(vertical = CvSpacing.sm),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(CvSpacing.xs),
                 ) {
-                    Box(
-                        Modifier.size(CvSize.navPillWidth, CvSize.navPillHeight).background(if (on) CvColors.primary else CvColors.surface, CvRadius.pill),
-                        contentAlignment = Alignment.Center,
-                    ) { CvIconImage(tab.icon, Modifier.size(CvIcon.lg), if (on) CvColors.ink else CvColors.textMuted) }
+                    CvIconImage(tab.icon, Modifier.size(CvIcon.lg), if (on) CvColors.ink else CvColors.textMuted)
                     Text(tab.label, style = CvType.nav, color = if (on) CvColors.ink else CvColors.textMuted, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
                 }
             }

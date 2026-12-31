@@ -39,9 +39,12 @@ enum class PlateSize(
     Small(29.dp, 16.dp, 1.dp, 4.dp, 16.dp, 8.dp, 7.dp, 1.dp, 5.5.dp),
     /** On the Home card. */
     Medium(45.dp, 27.dp, 2.dp, 7.dp, 25.dp, 11.dp, 10.dp, 1.dp, 9.dp),
-    /** Sign In and Add Vehicle: fills the width it is given. */
+    /** Add Vehicle: fills the width it is given. */
     Large(59.dp, 33.dp, 2.5.dp, 8.dp, 33.dp, 15.dp, 13.dp, 2.dp, 11.dp),
 }
+
+/** Shown on Add Vehicle until something is typed. */
+const val EXAMPLE_PLATE = "RJ14CB7781"
 
 /** The Indian number plate, the app's signature. [example] greys the text out while nothing is typed. */
 @Composable

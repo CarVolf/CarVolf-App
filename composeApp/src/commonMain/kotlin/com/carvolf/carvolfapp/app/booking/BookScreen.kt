@@ -38,6 +38,7 @@ import com.carvolf.carvolfapp.app.design.components.CvScroll
 import com.carvolf.carvolfapp.app.design.components.CvSectionTitle
 import com.carvolf.carvolfapp.app.design.components.CvSelectField
 import com.carvolf.carvolfapp.app.design.components.CvSheet
+import com.carvolf.carvolfapp.app.design.components.CvSummaryCard
 import com.carvolf.carvolfapp.app.design.components.CvTextField
 import com.carvolf.carvolfapp.app.design.components.CvTopBar
 import com.carvolf.carvolfapp.app.design.tokens.CvColors
@@ -177,9 +178,9 @@ private fun BookingForm(data: BookData, form: BookForm, problem: TextFieldState,
     val vehicle = data.vehicles.firstOrNull { it.id == form.vehicleId } ?: data.vehicles.first()
     var choosing by rememberSaveable { mutableStateOf(false) }
 
-    CvCard(Modifier.padding(top = CvSpacing.xs), onClick = if (data.vehicles.size > 1) ({ choosing = true }) else null) {
+    CvSummaryCard(Modifier.padding(top = CvSpacing.xs), onClick = if (data.vehicles.size > 1) ({ choosing = true }) else null) {
         VehicleLine(vehicle, listOf(garage.name, branch.area).filter { it.isNotBlank() }.joinToString(",\n"))
-        if (data.vehicles.size > 1) Text("Change Vehicle", style = CvType.bodyStrong, color = CvColors.ink, modifier = Modifier.padding(top = CvSpacing.sm))
+        if (data.vehicles.size > 1) Text("Change Vehicle", style = CvType.bodyStrong, color = CvColors.accent, modifier = Modifier.padding(top = CvSpacing.sm))
     }
 
     if (garage.hasBranches) {
@@ -234,11 +235,11 @@ private const val VISIBLE_DAYS = 5
 
 /** A car and its plate on one line, with something about it underneath the name. */
 @Composable
-fun VehicleLine(vehicle: NamedCar, detail: String, modifier: Modifier = Modifier) {
+fun VehicleLine(vehicle: NamedCar, detail: String?, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(CvSpacing.md), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(vehicle.name, style = CvType.item, color = CvColors.ink)
-            Text(detail, style = CvType.body, color = CvColors.textSecondary)
+            if (detail != null) Text(detail, style = CvType.body, color = CvColors.textSecondary)
         }
         CvPlate(vehicle.registration)
     }
