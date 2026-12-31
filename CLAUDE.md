@@ -1,6 +1,6 @@
 # Rules for this project
 
-The CarVolf customer app. Read `docs/decisions.md` first: it wins over everything else, then the pictures in `design/`, then `docs/plan.md`. The pnpm, Next.js and docs-export rules in the parent folder are for other projects.
+The CarVolf customer app. Read `docs/decisions.md` first: it wins over everything else, then the Figma design it links to, then `docs/plan.md`. The pictures in `design/` are the old look, kept as a record. The pnpm, Next.js and docs-export rules in the parent folder are for other projects.
 
 ## Fixed
 
@@ -13,7 +13,7 @@ The CarVolf customer app. Read `docs/decisions.md` first: it wins over everythin
 
 ```bash
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ANDROID_HOME="$HOME/Library/Android/sdk"
-./gradlew :shared:testAndroidHostTest :androidApp:assembleDebug :composeApp:compileKotlinIosSimulatorArm64
+./gradlew :shared:testAndroidHostTest :composeApp:testAndroidHostTest :androidApp:assembleDebug :composeApp:compileKotlinIosSimulatorArm64
 ```
 
 Then look at it on a phone. Rules and logic go in `shared`, with tests.
@@ -22,9 +22,11 @@ Then look at it on a phone. Rules and logic go in `shared`, with tests.
 
 - Screens use `Cv*` components and tokens only (`composeApp/.../design`). No hex colours, `dp` or `sp` in a screen.
 - `#FFD600` is a fill with near-black on it: never text, a link or a thin icon on a light background.
-- Buttons, inputs, search, chips and time choices are pills. Cards have rounded corners. A many-line field has large corners.
-- `CvPlate` is the only way to show a registration number as a plate, `BrandLogo` the only way to show the logo.
-- One yellow button per screen. Chosen chips, days and times are black.
+- Buttons, chips and time choices are pills. Fields and search have 8dp corners; only the mobile number on Sign In is a pill. Cards have 16dp corners.
+- Links, the back arrow and the field being typed in are blue (`CvColors.accent`). Section titles are slate.
+- Figma's grey-blue, green and red are too faint to read on white: use the darker ones in `CvColors`.
+- `CvPlate` is the only way to show a registration number as a plate, `BrandLogo` the only way to show the logo. The one exception is the colour logo inside the Sign In photo (`CvSignInPhoto`).
+- One yellow button per screen. Chosen chips, days, times, fuel and the current tab are yellow with near-black text.
 - Light only: no dark design is approved.
 - Icons are Lucide, in `CvIcons`.
 
