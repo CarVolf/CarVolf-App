@@ -56,8 +56,8 @@ import com.carvolf.carvolfapp.shared.model.AppointmentStatus
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * The only way to show the wordmark: one near-black colour, without GARAGE. The colour logo is only in the launch intro
- * (SplashIntro) and the loading logo ([CvLogoLoader]).
+ * The only way to show the wordmark: one near-black colour, without GARAGE. The colour logo is only on the launcher icon,
+ * in the Sign In photo ([CvSignInPhoto]), in the launch intro (SplashIntro) and in the loading logo ([CvLogoLoader]).
  */
 @Composable
 fun BrandLogo(modifier: Modifier = Modifier) {
