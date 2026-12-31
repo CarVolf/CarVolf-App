@@ -37,3 +37,11 @@ kotlin {
         }
     }
 }
+
+// CustomerApiJourneyTest talks to a running API, which Gradle can't see: an earlier pass must not stand in for a new run.
+if (System.getenv("CARVOLF_JOURNEY_API") != null) {
+    tasks.withType<Test>().configureEach {
+        outputs.upToDateWhen { false }
+        outputs.cacheIf { false }
+    }
+}

@@ -22,13 +22,13 @@ Then look at it on a phone. Rules and logic go in `shared`, with tests.
 
 - Screens use `Cv*` components and tokens only (`composeApp/.../design`). No hex colours, `dp` or `sp` in a screen.
 - `#FFD600` is a fill with near-black on it: never text, a link or a thin icon on a light background.
-- Buttons, chips and time choices are pills. Fields and search have 8dp corners; only the mobile number on Sign In is a pill. Cards have 16dp corners.
+- Buttons, chips and time choices are pills. Fields and search have 8dp corners. Cards have 16dp corners.
 - Links, the back arrow and the field being typed in are blue (`CvColors.accent`). Section titles are slate.
 - Figma's grey-blue, green and red are too faint to read on white: use the darker ones in `CvColors`.
 - `CvPlate` is the only way to show a registration number as a plate, `BrandLogo` the only way to show the logo. The one exception is the colour logo inside the Sign In photo (`CvSignInPhoto`).
 - One yellow button per screen. Chosen chips, days, times, fuel and the current tab are yellow with near-black text.
 - Light only: no dark design is approved.
-- Icons are Lucide, in `CvIcons`.
+- Icons are Lucide, in `CvIcons`. The one exception is the G in `CvGoogleButton`, which follows Google's own rules.
 
 ## Words
 
