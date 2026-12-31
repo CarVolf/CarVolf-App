@@ -36,7 +36,8 @@ Title Case for labels and buttons, sentence case for messages. Plain and specifi
 
 - A booking is a request; only the garage confirms it. Status changes go through `AppointmentStatus.canBecome`.
 - The cancel reason is picked from a list with Other, never typed.
-- Show a price only through `Garage.visiblePrice`.
+- Show a price only through `Garage.visiblePrice`, which gives the text to show. Leave out blank parts of a place with `placeLine`, and show no Call without a number.
 - Before sending, say that the garage sees the name, mobile number and that car.
 - All times are India time (`IndiaTime`). Take the time from the injected `Clock`.
 - Screens see data only through the interfaces in `shared/.../data`. Debug controls are behind `AppEnvironment.sampleData`.
+- The API client is `shared/.../api`. Never log a token, code, number, name or answer. A release never uses sample data.

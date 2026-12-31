@@ -12,8 +12,16 @@ All made by the owner on 31 Dec 2026.
 | Shape | Buttons and input fields are pills. This app only; the other CarVolf apps keep their own shapes |
 | Service prices | Each garage decides whether customers see them |
 | Order of work | The app with sample data first, then the database and API |
+| Customer API | Connected to this app. Sample data stays as a choice in debug builds, and a release never uses it |
 | Folder | Its own project folder beside the API and the other apps |
 
 The approved screens are `design/customer-app-screens-1.png` and `design/customer-app-screens-2.png`. `docs/plan.md` is a copy of `docs/architecture/customer-app.md` in BMS-CarVolf, taken the same day. Where the two disagree, this file wins.
 
-Not decided: SMS provider, and whether garages on the Free plan can take bookings.
+How to run on sample data or on an API is in the README, under Which data.
+
+Not decided:
+
+- the SMS provider;
+- whether garages on the Free plan can take bookings;
+- the live address of the customer API. No release can be built until it is set;
+- the consent wording on Your Details. It is a draft that a lawyer has to approve, and the Terms and Privacy Policy are not written.
