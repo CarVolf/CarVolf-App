@@ -37,6 +37,7 @@ import com.carvolf.carvolfapp.app.design.components.CvScreen
 import com.carvolf.carvolfapp.app.design.components.CvScroll
 import com.carvolf.carvolfapp.app.design.components.CvSectionTitle
 import com.carvolf.carvolfapp.app.design.components.CvSheet
+import com.carvolf.carvolfapp.app.design.components.CvSummaryCard
 import com.carvolf.carvolfapp.app.design.components.CvTextField
 import com.carvolf.carvolfapp.app.design.components.CvTopBar
 import com.carvolf.carvolfapp.app.design.tokens.CvColors
@@ -152,9 +153,9 @@ private fun BookingForm(data: BookData, form: BookForm, problem: TextFieldState,
     val vehicle = data.vehicles.firstOrNull { it.id == form.vehicleId } ?: data.vehicles.first()
     var choosing by rememberSaveable { mutableStateOf(false) }
 
-    CvCard(Modifier.padding(top = CvSpacing.xs), onClick = if (data.vehicles.size > 1) ({ choosing = true }) else null) {
+    CvSummaryCard(Modifier.padding(top = CvSpacing.xs), onClick = if (data.vehicles.size > 1) ({ choosing = true }) else null) {
         VehicleLine(vehicle, "${garage.name},\n${garage.area}")
-        if (data.vehicles.size > 1) Text("Change Vehicle", style = CvType.bodyStrong, color = CvColors.ink, modifier = Modifier.padding(top = CvSpacing.sm))
+        if (data.vehicles.size > 1) Text("Change Vehicle", style = CvType.bodyStrong, color = CvColors.accent, modifier = Modifier.padding(top = CvSpacing.sm))
     }
 
     val workError = if (form.checked) form.workError(garage, problem.text.toString()) else null

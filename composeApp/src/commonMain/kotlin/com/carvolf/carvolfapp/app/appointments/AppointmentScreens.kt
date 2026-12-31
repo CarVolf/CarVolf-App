@@ -3,7 +3,7 @@ package com.carvolf.carvolfapp.app.appointments
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -20,37 +20,42 @@ import com.carvolf.carvolfapp.app.AppEnvironment
 import com.carvolf.carvolfapp.app.booking.VehicleLine
 import com.carvolf.carvolfapp.app.design.CvIcons
 import com.carvolf.carvolfapp.app.design.components.ButtonKind
+import com.carvolf.carvolfapp.app.design.components.CvActionBar
 import com.carvolf.carvolfapp.app.design.components.CvButton
+import com.carvolf.carvolfapp.app.design.components.CvIconImage
+import com.carvolf.carvolfapp.app.design.components.CvIconTile
+import com.carvolf.carvolfapp.app.design.components.CvInfoRow
+import com.carvolf.carvolfapp.app.design.components.CvSectionCard
+import com.carvolf.carvolfapp.app.design.components.CvSummaryCard
+import com.carvolf.carvolfapp.app.design.components.CvTabs
+import com.carvolf.carvolfapp.app.design.components.CvTag
 import com.carvolf.carvolfapp.app.design.components.CvCard
-import com.carvolf.carvolfapp.app.design.components.CvDateTile
 import com.carvolf.carvolfapp.app.design.components.CvDivider
-import com.carvolf.carvolfapp.app.design.components.CvHighlight
 import com.carvolf.carvolfapp.app.design.components.CvInlineError
 import com.carvolf.carvolfapp.app.design.components.CvMessage
 import com.carvolf.carvolfapp.app.design.components.CvSampleNotice
 import com.carvolf.carvolfapp.app.design.components.CvScreen
 import com.carvolf.carvolfapp.app.design.components.CvScroll
-import com.carvolf.carvolfapp.app.design.components.CvSegmented
 import com.carvolf.carvolfapp.app.design.components.CvSelectField
 import com.carvolf.carvolfapp.app.design.components.CvSheet
 import com.carvolf.carvolfapp.app.design.components.CvStatusBadge
 import com.carvolf.carvolfapp.app.design.components.CvTabTitle
-import com.carvolf.carvolfapp.app.design.components.CvTextLink
 import com.carvolf.carvolfapp.app.design.components.CvTimeline
 import com.carvolf.carvolfapp.app.design.components.CvTopBar
 import com.carvolf.carvolfapp.app.design.tokens.CvColors
+import com.carvolf.carvolfapp.app.design.tokens.CvIcon
 import com.carvolf.carvolfapp.app.design.tokens.CvSpacing
 import com.carvolf.carvolfapp.app.design.tokens.CvType
-import com.carvolf.carvolfapp.app.ui.CallAndDirections
+import com.carvolf.carvolfapp.app.ui.Load
 import com.carvolf.carvolfapp.app.ui.LoadContent
 import com.carvolf.carvolfapp.app.ui.LoadViewModel
+import com.carvolf.carvolfapp.app.ui.rememberLinks
 import com.carvolf.carvolfapp.shared.data.AppointmentRepository
 import com.carvolf.carvolfapp.shared.data.DataException
 import com.carvolf.carvolfapp.shared.format.formatDate
 import com.carvolf.carvolfapp.shared.format.formatDayTime
 import com.carvolf.carvolfapp.shared.format.formatTime
 import com.carvolf.carvolfapp.shared.format.formatWeekdayTime
-import com.carvolf.carvolfapp.shared.format.fullName
 import com.carvolf.carvolfapp.shared.model.Appointment
 import com.carvolf.carvolfapp.shared.model.AppointmentStatus
 import com.carvolf.carvolfapp.shared.model.CancelReason
@@ -59,6 +64,7 @@ import com.carvolf.carvolfapp.shared.model.past
 import com.carvolf.carvolfapp.shared.model.timeline
 import com.carvolf.carvolfapp.shared.model.upcoming
 import com.carvolf.carvolfapp.shared.sample.SampleBackend
+import com.carvolf.carvolfapp.shared.validation.Registration
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import org.koin.compose.koinInject
@@ -77,7 +83,7 @@ fun AppointmentsScreen(onAppointment: (String) -> Unit, onFindGarage: () -> Unit
     var period by rememberSaveable { mutableStateOf(Period.Upcoming) }
     CvScreen(bottomBar = bottomBar) {
         CvTabTitle("Appointments", Modifier.statusBarsPadding())
-        CvSegmented(Period.entries, period, { period = it }, { it.label }, Modifier.padding(horizontal = CvSpacing.page).padding(bottom = CvSpacing.lg))
+        CvTabs(Period.entries, period, { period = it }, { it.label }, Modifier.padding(horizontal = CvSpacing.page).padding(bottom = CvSpacing.lg))
         LoadContent(vm) { all ->
             val shown = if (period == Period.Upcoming) all.upcoming() else all.past()
             CvScroll {
@@ -86,31 +92,29 @@ fun AppointmentsScreen(onAppointment: (String) -> Unit, onFindGarage: () -> Unit
                     else CvMessage(CvIcons.CalendarDays, "No Past Appointments", "Finished and cancelled appointments will be here.")
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(CvSpacing.stack)) {
-                    shown.forEach { a -> AppointmentCard(a, withYear = period == Period.Past) { onAppointment(a.id) } }
+                    shown.forEach { a -> AppointmentCard(a) { onAppointment(a.id) } }
                 }
             }
         }
     }
 }
 
-/** An appointment in a list and on Home. The whole card opens it. */
+/** An appointment in a list. The whole card opens it. */
 @Composable
-fun AppointmentCard(appointment: Appointment, withYear: Boolean = false, onClick: () -> Unit) {
+private fun AppointmentCard(appointment: Appointment, onClick: () -> Unit) {
     val time = appointment.time
     CvCard(onClick = onClick) {
-        Row(horizontalArrangement = Arrangement.spacedBy(CvSpacing.md)) {
-            CvDateTile(time.date)
-            Column(Modifier.weight(1f)) {
-                Text(appointment.work, style = CvType.item, color = CvColors.ink)
-                Text("${if (withYear) formatDate(time.date) else time.date.dayOfWeek.fullName}, ${formatTime(time.time)}", style = CvType.body, color = CvColors.textSecondary)
-                Text(appointment.garage.place, style = CvType.body, color = CvColors.textSecondary)
-            }
+        Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            CvTag(Registration.display(appointment.vehicle.registration))
+            CvStatusBadge(appointment.status)
         }
         CvDivider(Modifier.padding(vertical = CvSpacing.md))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            CvStatusBadge(appointment.status)
-            Spacer(Modifier.weight(1f))
-            Text("View Details", style = CvType.bodyStrong, color = CvColors.ink)
+        Text(appointment.vehicle.name, style = CvType.cardTitle, color = CvColors.ink)
+        Text(appointment.work, style = CvType.body, color = CvColors.textSecondary)
+        CvDivider(Modifier.padding(vertical = CvSpacing.md))
+        Row(horizontalArrangement = Arrangement.spacedBy(CvSpacing.md), verticalAlignment = Alignment.CenterVertically) {
+            Text(appointment.garage.name, style = CvType.note, color = CvColors.textSecondary, modifier = Modifier.weight(1f))
+            Text("${formatDate(time.date)}, ${formatTime(time.time)}", style = CvType.note, color = CvColors.ink)
         }
     }
 }
@@ -126,23 +130,48 @@ fun AppointmentScreen(id: String, onBack: () -> Unit, onBookAgain: (String) -> U
     val action by vm.action.collectAsStateWithLifecycle()
     val environment = koinInject<AppEnvironment>()
     var cancelling by rememberSaveable { mutableStateOf(false) }
-    CvScreen(topBar = { CvTopBar("Appointment", onBack) }) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val shown = (state as? Load.Ready)?.value
+    CvScreen(
+        topBar = { CvTopBar("Appointment", onBack) },
+        bottomBar = { if (shown != null) Actions(shown, onCancel = { vm.clearAction(); cancelling = true }, onBookAgain = { onBookAgain(shown.garage.id) }) },
+    ) {
         LoadContent(vm) { a ->
             CvScroll {
-                TimeHeader(a)
-                CvTimeline(a.timeline(), Modifier.padding(start = CvSpacing.xs, top = CvSpacing.xxl, bottom = CvSpacing.xl))
-                CvCard {
-                    VehicleLine(a.vehicle, a.work)
-                    a.problem?.let { Text(it, style = CvType.body, color = CvColors.textSecondary, modifier = Modifier.padding(top = CvSpacing.sm)) }
-                }
-                CallAndDirections(a.garage.name, a.garage.phone, a.garage.address, Modifier.padding(top = CvSpacing.lg))
-                Column(Modifier.fillMaxWidth().padding(top = CvSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (a.status.canCancel) CvTextLink("Cancel Appointment", { vm.clearAction(); cancelling = true }, color = CvColors.danger)
-                    else CvButton("Book Again", { onBookAgain(a.garage.id) }, Modifier.padding(top = CvSpacing.sm))
+                Column(Modifier.padding(top = CvSpacing.xs), verticalArrangement = Arrangement.spacedBy(CvSpacing.lg)) {
+                    TimeHeader(a)
+                    CvSectionCard("Progress") { CvTimeline(a.timeline()) }
+                    CvSectionCard("Garage") { CvInfoRow(CvIcons.Store, a.garage.name, a.garage.address) }
+                    CvSectionCard("Vehicle") { VehicleLine(a.vehicle, a.vehicle.summary) }
+                    CvSectionCard(if (a.services.isEmpty()) "Problem" else "Services") {
+                        a.problem?.let { Text(it, style = CvType.body, color = CvColors.ink) }
+                        a.services.forEach { service ->
+                            Row(Modifier.padding(vertical = CvSpacing.xs), horizontalArrangement = Arrangement.spacedBy(CvSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                                CvIconImage(CvIcons.Check, Modifier.size(CvIcon.sm), CvColors.open)
+                                Text(service, style = CvType.body, color = CvColors.ink)
+                            }
+                        }
+                    }
                 }
                 if (environment.sampleData && a.status.isActive) SampleGarage(a, vm::refresh)
             }
             if (cancelling) CancelSheet(a, action.busy, action.error, { reason -> vm.cancel(reason) { cancelling = false } }, { cancelling = false; vm.clearAction() })
+        }
+    }
+}
+
+/** While it is ahead: call, find or cancel. Afterwards: book again. */
+@Composable
+private fun Actions(a: Appointment, onCancel: () -> Unit, onBookAgain: () -> Unit) {
+    val links = rememberLinks()
+    val call = { links.call(a.garage.phone) }
+    val directions = { links.directions("${a.garage.name}, ${a.garage.address}") }
+    CvActionBar {
+        if (a.status.isActive) CvButton("Call Garage", call, icon = CvIcons.Phone) else CvButton("Book Again", onBookAgain)
+        Row(horizontalArrangement = Arrangement.spacedBy(CvSpacing.md)) {
+            if (!a.status.isActive) CvButton("Call", call, Modifier.weight(1f), ButtonKind.Outline, CvIcons.Phone)
+            CvButton("Directions", directions, Modifier.weight(1f), ButtonKind.Outline, CvIcons.Navigation)
+            if (a.status.canCancel) CvButton("Cancel", onCancel, Modifier.weight(1f), ButtonKind.Outline)
         }
     }
 }
@@ -154,16 +183,18 @@ private fun TimeHeader(a: Appointment) {
         AppointmentStatus.Confirmed -> "Confirmed for"
         AppointmentStatus.CheckedIn -> "Checked in. Booked for"
         AppointmentStatus.Declined -> "Declined. You asked for"
-        AppointmentStatus.Cancelled -> "Cancelled. Booked for"
+        AppointmentStatus.Cancelled -> if (a.confirmedAt == null) "Cancelled. You asked for" else "Cancelled. Booked for"
         AppointmentStatus.NoShow -> "Missed. Booked for"
     }
-    CvHighlight(Modifier.padding(top = CvSpacing.xs), active = a.status.isActive) {
-        Column(Modifier.padding(horizontal = CvSpacing.field, vertical = CvSpacing.lg), verticalArrangement = Arrangement.spacedBy(CvSpacing.xs)) {
-            Text(label, style = CvType.label, color = CvColors.ink)
-            Text(formatWeekdayTime(a.time), style = CvType.headline, color = CvColors.ink)
-            Text(a.garage.place, style = CvType.body, color = CvColors.inkOnPrimarySoft)
-            if (a.timeChanged) Text("The garage changed the time. You asked for ${formatDayTime(a.requestedFor)}.", style = CvType.bodyStrong, color = CvColors.ink)
+    CvSummaryCard {
+        Row(horizontalArrangement = Arrangement.spacedBy(CvSpacing.md), verticalAlignment = Alignment.CenterVertically) {
+            CvIconTile(CvIcons.CalendarDays)
+            Column(Modifier.weight(1f)) {
+                Text(label, style = CvType.body, color = CvColors.textSecondary)
+                Text(formatWeekdayTime(a.time), style = CvType.headline, color = CvColors.ink)
+            }
         }
+        if (a.timeChanged) Text("The garage changed the time. You asked for ${formatDayTime(a.requestedFor)}.", style = CvType.bodyStrong, color = CvColors.ink, modifier = Modifier.padding(top = CvSpacing.sm))
     }
 }
 

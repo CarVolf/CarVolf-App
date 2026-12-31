@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -38,10 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -71,7 +67,7 @@ import com.carvolf.carvolfapp.shared.validation.Registration
 @Composable
 fun CvField(label: String, modifier: Modifier = Modifier, error: String? = null, control: @Composable () -> Unit) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CvSpacing.sm)) {
-        Text(label, style = CvType.label, color = CvColors.ink, modifier = Modifier.padding(start = CvSpacing.pillInset))
+        Text(label, style = CvType.fieldLabel, color = CvColors.ink)
         control()
         if (error != null) CvFieldError(error)
     }
@@ -80,7 +76,7 @@ fun CvField(label: String, modifier: Modifier = Modifier, error: String? = null,
 @Composable
 fun CvFieldError(error: String, modifier: Modifier = Modifier) {
     Row(
-        modifier.padding(horizontal = CvSpacing.pillInset).semantics { liveRegion = LiveRegionMode.Polite },
+        modifier.semantics { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(CvSpacing.xs), verticalAlignment = Alignment.CenterVertically,
     ) {
         CvIconImage(CvIcons.CircleAlert, Modifier.size(CvIcon.sm), CvColors.danger)
@@ -88,21 +84,14 @@ fun CvFieldError(error: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** The pill (or [shape]) around an input: grey, black with a yellow halo in focus, red on error. */
-private fun Modifier.fieldFrame(focused: Boolean, error: Boolean, shape: CornerBasedShape = CvRadius.pill): Modifier {
-    // The halo is drawn outside the field, so fields stay as wide as buttons and don't move on focus.
-    val halo = if (!focused || error) this else drawBehind {
-        val out = CvStroke.halo.toPx()
-        val corner = shape.topStart.toPx(size, this) + out
-        drawRoundRect(CvColors.primary, Offset(-out, -out), Size(size.width + out * 2, size.height + out * 2), CornerRadius(corner))
-    }
-    return halo.background(CvColors.surface, shape).border(
+/** The frame around an input: grey, blue in focus, red on error. */
+private fun Modifier.fieldFrame(focused: Boolean, error: Boolean, shape: Shape = CvRadius.field): Modifier =
+    background(CvColors.surface, shape).border(
         if (focused || error) CvStroke.focus else CvStroke.thin,
-        when { error -> CvColors.danger; focused -> CvColors.ink; else -> CvColors.fieldBorder }, shape,
+        when { error -> CvColors.danger; focused -> CvColors.accent; else -> CvColors.fieldBorder }, shape,
     )
-}
 
-/** A text field. With [lines] over 1 it is a text area with large corners instead of a pill. */
+/** A text field. With [lines] over 1 it is a text area. */
 @Composable
 fun CvTextField(
     label: String,
@@ -134,9 +123,9 @@ fun CvTextField(
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = label; if (error != null) error(error) },
             decorator = { inner ->
                 Box(
-                    Modifier.fieldFrame(focused, error != null, if (area) CvRadius.textArea else CvRadius.pill)
+                    Modifier.fieldFrame(focused, error != null)
                         .heightIn(min = if (area) CvSize.textArea else CvSize.field)
-                        .padding(horizontal = CvSpacing.pillInset, vertical = if (area) CvSpacing.lg else CvSpacing.sm),
+                        .padding(horizontal = CvSpacing.fieldInset, vertical = if (area) CvSpacing.lg else CvSpacing.sm),
                     contentAlignment = if (area) Alignment.TopStart else Alignment.CenterStart,
                 ) {
                     if (state.text.isEmpty()) Text(placeholder, style = CvType.field, color = CvColors.onDisabled)
@@ -166,7 +155,7 @@ fun CvMobileField(label: String, state: TextFieldState, onDone: () -> Unit, modi
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = label; if (error != null) error(error) },
             decorator = { inner ->
                 Row(
-                    Modifier.fieldFrame(focused, error != null).heightIn(min = CvSize.fieldLarge).padding(horizontal = CvSpacing.pillInset),
+                    Modifier.fieldFrame(focused, error != null, CvRadius.pill).heightIn(min = CvSize.fieldLarge).padding(horizontal = CvSpacing.xl),
                     horizontalArrangement = Arrangement.spacedBy(CvSpacing.md), verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("+91", style = CvType.fieldLarge, color = CvColors.textMuted)
@@ -213,10 +202,10 @@ fun CvSearchField(state: TextFieldState, placeholder: String, modifier: Modifier
         modifier = modifier.fillMaxWidth().semantics { contentDescription = placeholder },
         decorator = { inner ->
             Row(
-                Modifier.fieldFrame(focused, false).heightIn(min = CvSize.field).padding(start = CvSpacing.pillInset, end = CvSpacing.xs),
+                Modifier.fieldFrame(focused, false).heightIn(min = CvSize.field).padding(start = CvSpacing.fieldInset, end = CvSpacing.xs),
                 horizontalArrangement = Arrangement.spacedBy(CvSpacing.stack), verticalAlignment = Alignment.CenterVertically,
             ) {
-                CvIconImage(CvIcons.Search, Modifier.size(CvIcon.md))
+                CvIconImage(CvIcons.Search, Modifier.size(CvIcon.md), CvColors.accent)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (state.text.isEmpty()) Text(placeholder, style = CvType.field, color = CvColors.onDisabled, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     inner()
@@ -227,7 +216,7 @@ fun CvSearchField(state: TextFieldState, placeholder: String, modifier: Modifier
     )
 }
 
-/** A pill that opens a list in a sheet. [searchable] for long lists. */
+/** A field that opens a list in a sheet. [searchable] for long lists. */
 @Composable
 fun <T> CvSelectField(
     label: String,
@@ -245,10 +234,10 @@ fun <T> CvSelectField(
     val focus = LocalFocusManager.current
     CvField(label, modifier, error) {
         Row(
-            Modifier.fillMaxWidth().fieldFrame(false, error != null).clip(CvRadius.pill)
+            Modifier.fillMaxWidth().fieldFrame(false, error != null).clip(CvRadius.field)
                 .clickable(enabled = enabled, role = Role.DropdownList) { focus.clearFocus(); open = true }
                 .semantics { contentDescription = label; if (error != null) error(error) }
-                .heightIn(min = CvSize.field).padding(horizontal = CvSpacing.pillInset),
+                .heightIn(min = CvSize.field).padding(horizontal = CvSpacing.fieldInset),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(

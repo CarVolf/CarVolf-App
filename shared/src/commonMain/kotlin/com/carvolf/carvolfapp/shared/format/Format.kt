@@ -5,6 +5,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
@@ -33,6 +34,13 @@ fun formatDayTime(at: LocalDateTime): String = "${at.date.day} ${at.date.shortMo
 
 /** "Sat 2 Jan, 10:00 am". */
 fun formatWeekdayTime(at: LocalDateTime): String = "${at.date.dayOfWeek.shortName} ${formatDayTime(at)}"
+
+/** "Today", "Tomorrow" or "In 2 Days"; null for a day that has passed. */
+fun formatDaysAhead(day: LocalDate, today: LocalDate): String? = when (val days = today.daysUntil(day)) {
+    0 -> "Today"
+    1 -> "Tomorrow"
+    else -> if (days < 0) null else "In $days Days"
+}
 
 /** "₹3,499", with Indian grouping; paise only when there are some. */
 fun formatPrice(paise: Long): String {

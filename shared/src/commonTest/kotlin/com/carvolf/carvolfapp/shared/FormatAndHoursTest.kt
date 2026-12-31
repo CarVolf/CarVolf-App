@@ -2,6 +2,7 @@ package com.carvolf.carvolfapp.shared
 
 import com.carvolf.carvolfapp.shared.format.formatDate
 import com.carvolf.carvolfapp.shared.format.formatDayTime
+import com.carvolf.carvolfapp.shared.format.formatDaysAhead
 import com.carvolf.carvolfapp.shared.format.formatDuration
 import com.carvolf.carvolfapp.shared.format.formatPrice
 import com.carvolf.carvolfapp.shared.format.formatTime
@@ -63,5 +64,14 @@ class FormatAndHoursTest {
         assertTrue(BookingTimes.isBookable(hours, LocalDateTime(2027, 1, 2, 10, 0), now))
         assertFalse(BookingTimes.isBookable(hours, LocalDateTime(2027, 1, 3, 10, 0), now), "Sunday")
         assertFalse(BookingTimes.isBookable(hours, LocalDateTime(2026, 12, 31, 10, 0), now), "already past")
+    }
+
+    @Test
+    fun daysAheadAreCountedFromToday() {
+        val today = LocalDate(2026, 12, 31)
+        assertEquals("Today", formatDaysAhead(today, today))
+        assertEquals("Tomorrow", formatDaysAhead(LocalDate(2027, 1, 1), today))
+        assertEquals("In 2 Days", formatDaysAhead(LocalDate(2027, 1, 2), today))
+        assertEquals(null, formatDaysAhead(LocalDate(2026, 12, 30), today))
     }
 }

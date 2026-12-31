@@ -74,7 +74,7 @@ fun CvLoadError(message: String, onRetry: () -> Unit, modifier: Modifier = Modif
 @Composable
 fun CvInlineError(message: String, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().background(CvColors.error.background, CvRadius.card).padding(CvSpacing.md).semantics { liveRegion = LiveRegionMode.Polite },
+        modifier.fillMaxWidth().background(CvColors.error.background, CvRadius.field).padding(CvSpacing.md).semantics { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(CvSpacing.sm),
     ) {
         CvIconImage(CvIcons.CircleAlert, Modifier.size(CvIcon.md), CvColors.error.content)

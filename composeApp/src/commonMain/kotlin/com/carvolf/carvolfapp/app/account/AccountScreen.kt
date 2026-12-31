@@ -1,8 +1,10 @@
 package com.carvolf.carvolfapp.app.account
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Text
@@ -16,11 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.carvolf.carvolfapp.app.AppEnvironment
 import com.carvolf.carvolfapp.app.design.CvIcons
+import com.carvolf.carvolfapp.app.design.components.ButtonKind
+import com.carvolf.carvolfapp.app.design.components.CvButton
 import com.carvolf.carvolfapp.app.design.components.CvCard
 import com.carvolf.carvolfapp.app.design.components.CvCheckRow
 import com.carvolf.carvolfapp.app.design.components.CvConfirmSheet
-import com.carvolf.carvolfapp.app.design.components.CvDivider
-import com.carvolf.carvolfapp.app.design.components.CvIconButton
 import com.carvolf.carvolfapp.app.design.components.CvInitials
 import com.carvolf.carvolfapp.app.design.components.CvMenuRow
 import com.carvolf.carvolfapp.app.design.components.CvNote
@@ -29,6 +31,7 @@ import com.carvolf.carvolfapp.app.design.components.CvScreen
 import com.carvolf.carvolfapp.app.design.components.CvScroll
 import com.carvolf.carvolfapp.app.design.components.CvSectionTitle
 import com.carvolf.carvolfapp.app.design.components.CvTabTitle
+import com.carvolf.carvolfapp.app.design.components.CvTextLink
 import com.carvolf.carvolfapp.app.design.tokens.CvColors
 import com.carvolf.carvolfapp.app.design.tokens.CvSpacing
 import com.carvolf.carvolfapp.app.design.tokens.CvType
@@ -62,26 +65,25 @@ fun AccountScreen(customer: Customer, onEditDetails: () -> Unit, onVehicles: () 
         CvTabTitle("Account", Modifier.statusBarsPadding())
         CvScroll {
             CvCard {
-                Row(horizontalArrangement = Arrangement.spacedBy(CvSpacing.md), verticalAlignment = Alignment.CenterVertically) {
-                    CvInitials(customer.name)
+                Row(horizontalArrangement = Arrangement.spacedBy(CvSpacing.lg), verticalAlignment = Alignment.CenterVertically) {
+                    CvInitials(customer.name, large = true, round = true)
                     Column(Modifier.weight(1f)) {
-                        Text(customer.name, style = CvType.item, color = CvColors.ink)
+                        Text(customer.name, style = CvType.cardTitle, color = CvColors.ink)
                         Text("+91 ${Mobile.display(customer.mobile)}", style = CvType.body, color = CvColors.textSecondary)
                     }
-                    CvIconButton(CvIcons.Pencil, "Edit your details", onEditDetails, outlined = true)
                 }
             }
-            CvCard(Modifier.padding(top = CvSpacing.stack), rows = true) {
-                CvMenuRow("Your Vehicles", onVehicles, icon = CvIcons.Car)
-                CvDivider()
-                CvMenuRow("Terms", { legal = LegalText.Terms }, icon = CvIcons.Info)
-                CvDivider()
-                CvMenuRow("Privacy Policy", { legal = LegalText.Privacy }, icon = CvIcons.Info)
+            Column(Modifier.padding(top = CvSpacing.lg), verticalArrangement = Arrangement.spacedBy(CvSpacing.md)) {
+                CvCard(rows = true) { CvMenuRow("Your Vehicles", onVehicles, icon = CvIcons.Car) }
+                CvCard(rows = true) { CvMenuRow("Terms", { legal = LegalText.Terms }, icon = CvIcons.Info) }
+                CvCard(rows = true) { CvMenuRow("Privacy Policy", { legal = LegalText.Privacy }, icon = CvIcons.Info) }
+                Row(horizontalArrangement = Arrangement.spacedBy(CvSpacing.md)) {
+                    CvButton("Edit", onEditDetails, Modifier.weight(1f), ButtonKind.Outline, CvIcons.Pencil)
+                    CvButton("Sign Out", { leaving = Leaving.SignOut }, Modifier.weight(1f), icon = CvIcons.LogOut)
+                }
             }
-            CvCard(Modifier.padding(top = CvSpacing.stack), rows = true) {
-                CvMenuRow("Sign Out", { leaving = Leaving.SignOut }, icon = CvIcons.LogOut, chevron = false)
-                CvDivider()
-                CvMenuRow("Delete Account", { vm.clearAction(); leaving = Leaving.Delete }, icon = CvIcons.Trash, danger = true, chevron = false)
+            Box(Modifier.fillMaxWidth().padding(top = CvSpacing.sm), contentAlignment = Alignment.Center) {
+                CvTextLink("Delete Account", { vm.clearAction(); leaving = Leaving.Delete }, color = CvColors.danger)
             }
             if (environment.sampleData) SampleControls()
             if (environment.version.isNotEmpty()) CvNote("Version ${environment.version}", Modifier.padding(top = CvSpacing.lg))

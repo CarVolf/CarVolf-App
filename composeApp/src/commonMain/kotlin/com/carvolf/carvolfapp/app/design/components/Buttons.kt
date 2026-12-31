@@ -52,7 +52,7 @@ fun CvButton(
     val pressed by interaction.collectIsPressedAsState()
     val outline = kind == ButtonKind.Outline
     val container = when {
-        outline -> if (pressed) CvColors.pressed else CvColors.surface
+        outline -> if (pressed) CvColors.pressed else CvColors.muted
         !enabled -> CvColors.disabled
         kind == ButtonKind.Danger -> CvColors.danger
         else -> if (pressed) CvColors.primaryPressed else CvColors.primary
@@ -60,6 +60,7 @@ fun CvButton(
     val content = when {
         !enabled -> CvColors.onDisabled
         kind == ButtonKind.Danger -> CvColors.onInk
+        outline -> CvColors.textSecondary
         else -> CvColors.ink
     }
     Surface(
@@ -67,30 +68,30 @@ fun CvButton(
         enabled = enabled && !loading,
         shape = CvRadius.pill,
         color = container,
-        border = if (outline) BorderStroke(CvStroke.thin, if (enabled) CvColors.ink else CvColors.fieldBorder) else null,
+        border = if (outline) BorderStroke(CvStroke.thin, if (enabled) CvColors.outlineBorder else CvColors.fieldBorder) else null,
         interactionSource = interaction,
         modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) { role = Role.Button; if (loading) stateDescription = "Working" },
     ) {
         Row(
-            Modifier.heightIn(min = if (outline) CvSize.buttonOutline else CvSize.button).padding(horizontal = CvSpacing.lg, vertical = CvSpacing.sm),
+            Modifier.heightIn(min = CvSize.button).padding(horizontal = CvSpacing.md, vertical = CvSpacing.sm),
             horizontalArrangement = Arrangement.spacedBy(CvSpacing.sm, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (loading) CircularProgressIndicator(Modifier.size(CvIcon.md), color = content, strokeWidth = CvStroke.focus)
             else if (icon != null) CvIconImage(icon, Modifier.size(CvIcon.md), content)
-            Text(text, style = if (outline) CvType.item else CvType.button, color = content, textAlign = TextAlign.Center)
+            Text(text, style = CvType.button, color = content, textAlign = TextAlign.Center)
         }
     }
 }
 
 /** [contentDescription] is what a screen reader says: name the action and its object. */
 @Composable
-fun CvIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier, outlined: Boolean = false) {
+fun CvIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier, outlined: Boolean = false, tint: Color = CvColors.ink) {
     Surface(
         onClick = onClick,
-        shape = CvRadius.pill,
+        shape = if (outlined) CvRadius.tile else CvRadius.pill,
         color = Color.Transparent,
         border = if (outlined) BorderStroke(CvStroke.thin, CvColors.fieldBorder) else null,
         modifier = modifier.size(CvSize.touch).semantics { this.contentDescription = contentDescription; role = Role.Button },
-    ) { Box(contentAlignment = Alignment.Center) { CvIconImage(icon, Modifier.size(if (outlined) CvIcon.md else CvIcon.lg)) } }
+    ) { Box(contentAlignment = Alignment.Center) { CvIconImage(icon, Modifier.size(if (outlined) CvIcon.md else CvIcon.lg), tint) } }
 }

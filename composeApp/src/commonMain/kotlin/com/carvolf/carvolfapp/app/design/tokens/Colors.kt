@@ -3,49 +3,55 @@ package com.carvolf.carvolfapp.app.design.tokens
 import androidx.compose.ui.graphics.Color
 
 /**
- * Every colour in the app, measured from design/customer-app-screens-*.png. Light only: no dark design is approved.
+ * Every colour in the app, from the owner's Figma design system (docs/decisions.md). Light only: no dark design is approved.
  * Yellow is a fill with [ink] on it, never text, a link or a thin icon on a light background (1.4:1).
+ * Figma's grey-blue text (#8D9EB2), green (#00BC76) and red are darkened here: as drawn they are too faint to read on white.
  */
 object CvColors {
+    /** Buttons, and whatever is chosen: a chip, a day, a time, a tab. */
     val primary = Color(0xFFFFD600)
     val primaryPressed = Color(0xFFF2CB00)
-    /** Near-black: text, icons, and the fill of a chosen chip, day or time. */
-    val ink = Color(0xFF161616)
-    val inkPressed = Color(0xFF333330)
+    val ink = Color(0xFF202020)
     val onInk = Color(0xFFFFFFFF)
-    /** Body text on yellow. */
-    val inkOnPrimarySoft = Color(0xFF2B2B20)
+    /** Links, registration numbers in text, the back arrow and the field being typed in. */
+    val accent = Color(0xFF1C70D4)
 
     val surface = Color(0xFFFFFFFF)
-    val muted = Color(0xFFF0F0EC)
-    val keypad = Color(0xFFF1F1EE)
-    val pressed = Color(0xFFF3F3F0)
-    val disabled = Color(0xFFEDEDE9)
-    val onDisabled = Color(0xFF777772)
-    val unavailable = Color(0xFF9B9B95)
+    val muted = Color(0xFFF6F8F9)
+    val keypad = Color(0xFFF1F4F6)
+    val pressed = Color(0xFFEAEFF3)
+    val disabled = Color(0xFFEDF0F3)
+    val onDisabled = Color(0xFF6B7A8C)
+    val unavailable = Color(0xFF93A1B1)
 
-    val textSecondary = Color(0xFF5B5B57)
-    val textMuted = Color(0xFF6A6A66)
+    val textSecondary = Color(0xFF5A6B7F)
+    val textMuted = Color(0xFF5A6B7F)
 
-    val cardBorder = Color(0xFFE0E0DB)
-    val fieldBorder = Color(0xFFCFCFCA)
-    val divider = Color(0xFFE9E9E5)
-    val checkBorder = Color(0xFF9B9B95)
-    val stepNext = Color(0xFFBDBDB6)
+    val cardBorder = Color(0xFFE6E6E6)
+    val fieldBorder = Color(0xFFD0D8E1)
+    val outlineBorder = Color(0xFF88A0BD)
+    val divider = Color(0xFFEBEEF1)
+    val checkBorder = Color(0xFF88A0BD)
+    val stepNext = Color(0xFFB7C3D0)
 
-    val open = Color(0xFF0B7A46)
+    val open = Color(0xFF007A4D)
     val closed = Color(0xFF9A5B00)
-    val danger = Color(0xFFB42318)
-    val scrim = Color(0x80161616)
+    val danger = Color(0xFFC4161A)
+    val scrim = Color(0x80202020)
 
     val plateBlue = Color(0xFF1C4FA0)
     val plateEmblem = Color(0xFFC9D6EA)
 
+    /** Home's shortcuts, with white on them. */
+    val tileBlue = Color(0xFF1C70D4)
+    val tileGreen = Color(0xFF00805A)
+    val tileOrange = Color(0xFFC2500F)
+
     /** Status badges: background and text. Requested is blue so it can't be taken for the brand yellow. */
-    val success = Tone(Color(0xFFE3F5EB), Color(0xFF0B6B3E))
-    val info = Tone(Color(0xFFE6EEF9), Color(0xFF1C4FA0))
-    val error = Tone(Color(0xFFFCEBE9), Color(0xFFB42318))
-    val warning = Tone(Color(0xFFF6EADB), Color(0xFF8A5000))
+    val success = Tone(Color(0xFFE5F8F1), Color(0xFF007348))
+    val info = Tone(Color(0xFFE8F1FB), Color(0xFF1861B8))
+    val error = Tone(Color(0xFFFFE8E8), Color(0xFFB81418))
+    val warning = Tone(Color(0xFFFCF6E5), Color(0xFF7D5C00))
     val neutral = Tone(muted, textSecondary)
 }
 

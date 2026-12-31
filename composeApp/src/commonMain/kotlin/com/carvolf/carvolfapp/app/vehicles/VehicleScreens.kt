@@ -36,6 +36,7 @@ import com.carvolf.carvolfapp.app.design.components.CvSelectField
 import com.carvolf.carvolfapp.app.design.components.CvTextField
 import com.carvolf.carvolfapp.app.design.components.CvTextLink
 import com.carvolf.carvolfapp.app.design.components.CvTopBar
+import com.carvolf.carvolfapp.app.design.components.EXAMPLE_PLATE
 import com.carvolf.carvolfapp.app.design.components.PlateSize
 import com.carvolf.carvolfapp.app.design.components.RegistrationInput
 import com.carvolf.carvolfapp.app.design.tokens.CvColors
@@ -159,7 +160,7 @@ fun AddVehicleScreen(onBack: () -> Unit, onSaved: () -> Unit) {
             CvHighlight(Modifier.padding(top = CvSpacing.xl)) {
                 val typed = vm.registration.text.toString()
                 val empty = typed.isBlank()
-                CvPlate(if (empty) EXAMPLE else typed, Modifier.padding(horizontal = CvSpacing.lg, vertical = CvSpacing.xxl), PlateSize.Large, example = empty)
+                CvPlate(if (empty) EXAMPLE_PLATE else typed, Modifier.padding(horizontal = CvSpacing.lg, vertical = CvSpacing.xxl), PlateSize.Large, example = empty)
             }
             Column(Modifier.padding(top = CvSpacing.xl), verticalArrangement = Arrangement.spacedBy(CvSpacing.field)) {
                 CvTextField(
@@ -177,5 +178,3 @@ fun AddVehicleScreen(onBack: () -> Unit, onSaved: () -> Unit) {
         }
     }
 }
-
-private const val EXAMPLE = "RJ14CB7781"

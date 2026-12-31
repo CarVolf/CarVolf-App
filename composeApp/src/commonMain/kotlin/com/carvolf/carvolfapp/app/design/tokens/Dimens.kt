@@ -4,7 +4,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 
-/** Measured from the designs: 720 picture pixels are 360dp. */
+/** From the Figma design system, where a phone is 432 wide. */
 object CvSpacing {
     val xxs = 2.dp
     val xs = 4.dp
@@ -17,66 +17,62 @@ object CvSpacing {
     val huge = 48.dp
 
     /** Left and right of every screen. */
-    val page = 20.dp
+    val page = 16.dp
     /** Inside a bordered card. */
-    val card = 14.dp
+    val card = 16.dp
     /** Between cards in a list. */
-    val stack = 10.dp
+    val stack = 12.dp
     /** Above a section's title, and below it. */
-    val section = 22.dp
-    val sectionTitle = 8.dp
+    val section = 20.dp
+    val sectionTitle = 12.dp
     /** Between form fields. */
-    val field = 18.dp
-    /** Labels and notes line up with the text inside a pill. */
-    val pillInset = 20.dp
-    val noteInset = 8.dp
+    val field = 16.dp
+    /** Left and right inside a field. */
+    val fieldInset = 16.dp
+    val noteInset = 2.dp
 }
 
 object CvRadius {
-    /** Buttons, inputs, search, chips and time choices. */
+    /** Buttons, chips, time choices and the mobile number on Sign In. */
     val pill = CircleShape
-    val card = RoundedCornerShape(14.dp)
-    /** A many-line field: a full pill would cut its text. */
-    val textArea = RoundedCornerShape(24.dp)
-    val day = RoundedCornerShape(18.dp)
-    val tile = RoundedCornerShape(10.dp)
-    val check = RoundedCornerShape(6.dp)
+    val card = RoundedCornerShape(16.dp)
+    /** Fields, search and the grey summary card. */
+    val field = RoundedCornerShape(8.dp)
+    val day = RoundedCornerShape(12.dp)
+    /** The chosen tab and the shortcuts on Home. */
+    val block = RoundedCornerShape(12.dp)
+    val tile = RoundedCornerShape(8.dp)
+    val tag = RoundedCornerShape(4.dp)
+    val check = RoundedCornerShape(4.dp)
     val sheet = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
 }
 
 object CvStroke {
     val thin = 1.dp
     val focus = 2.dp
-    val halo = 2.dp
     val step = 3.dp
 }
 
 object CvSize {
-    val button = 52.dp
-    val buttonOutline = 46.dp
-    val field = 50.dp
+    val button = 48.dp
+    val field = 48.dp
     val fieldLarge = 56.dp
-    val chip = 34.dp
+    val chip = 36.dp
     val time = 44.dp
-    val day = 58.dp
+    val day = 60.dp
     val segment = 48.dp
     val codeBox = 58.dp
     val key = 50.dp
     val touch = 48.dp
-    val topBar = 56.dp
+    val topBar = 64.dp
     val check = 24.dp
     val step = 27.dp
-    val tile = 46.dp
+    val tile = 40.dp
     val tileLarge = 60.dp
-    val dateTileWidth = 52.dp
-    val dateTileHeight = 58.dp
-    val navPillWidth = 54.dp
-    val navPillHeight = 30.dp
-    val badge = 26.dp
+    val shortcut = 84.dp
+    val badge = 24.dp
     val logoWidth = 142.dp
     val textArea = 120.dp
-    /** The example plate on Sign In. */
-    val plateMax = 300.dp
     /** Content never runs wider than this; it is centred on a tablet. */
     val contentMax = 560.dp
 }
@@ -86,6 +82,7 @@ object CvIcon {
     val md = 20.dp
     val lg = 24.dp
     val xl = 40.dp
+    val shortcut = 32.dp
 }
 
 object CvMotion {
