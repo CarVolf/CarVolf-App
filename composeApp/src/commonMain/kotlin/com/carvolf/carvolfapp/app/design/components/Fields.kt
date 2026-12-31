@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -24,6 +25,7 @@ import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.insert
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -36,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Shape
@@ -44,6 +47,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
@@ -107,6 +111,8 @@ fun CvTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     /** The keyboard's action goes to the field below instead of [onDone]. */
     hasNext: Boolean = false,
+    /** What the phone's password manager may fill in. */
+    autofill: ContentType? = null,
     onDone: (() -> Unit)? = null,
 ) {
     CvField(label, modifier, error) {
@@ -124,7 +130,7 @@ fun CvTextField(
             // A text area keeps Enter for a new line.
             onKeyboardAction = if (area) null else KeyboardActionHandler { if (hasNext) focus.moveFocus(FocusDirection.Down) else { focus.clearFocus(); onDone?.invoke() } },
             interactionSource = interaction,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label; if (error != null) error(error) },
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label; if (error != null) error(error); if (autofill != null) contentType = autofill },
             decorator = { inner ->
                 Box(
                     Modifier.fieldFrame(focused, error != null)
@@ -134,6 +140,40 @@ fun CvTextField(
                 ) {
                     if (state.text.isEmpty()) Text(placeholder, style = CvType.field, color = CvColors.onDisabled)
                     inner()
+                }
+            },
+        )
+    }
+}
+
+/** A password, hidden unless the eye is tapped. [new]: one being chosen, so a password manager can suggest one. */
+@Composable
+fun CvPasswordField(label: String, state: TextFieldState, onDone: () -> Unit, modifier: Modifier = Modifier, error: String? = null, new: Boolean = false) {
+    // Not saveable: a password is hidden again whenever the screen is made anew.
+    var shown by remember { mutableStateOf(false) }
+    CvField(label, modifier, error) {
+        val interaction = remember { MutableInteractionSource() }
+        val focused by interaction.collectIsFocusedAsState()
+        BasicSecureTextField(
+            state = state,
+            textObfuscationMode = if (shown) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
+            textStyle = CvType.field.copy(color = CvColors.ink),
+            cursorBrush = SolidColor(CvColors.ink),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            onKeyboardAction = { onDone() },
+            interactionSource = interaction,
+            modifier = Modifier.fillMaxWidth().semantics {
+                contentDescription = label
+                if (error != null) error(error)
+                contentType = if (new) ContentType.NewPassword else ContentType.Password
+            },
+            decorator = { inner ->
+                Row(
+                    Modifier.fieldFrame(focused, error != null).heightIn(min = CvSize.field).padding(start = CvSpacing.fieldInset, end = CvSpacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { inner() }
+                    CvIconButton(if (shown) CvIcons.EyeOff else CvIcons.Eye, if (shown) "Hide Password" else "Show Password", { shown = !shown }, tint = CvColors.textSecondary)
                 }
             },
         )

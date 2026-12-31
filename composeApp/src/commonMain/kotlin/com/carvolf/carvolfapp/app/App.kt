@@ -44,6 +44,8 @@ import com.carvolf.carvolfapp.app.garages.GarageScreen
 import com.carvolf.carvolfapp.app.garages.GaragesScreen
 import com.carvolf.carvolfapp.app.home.HomeScreen
 import com.carvolf.carvolfapp.app.signin.DetailsScreen
+import com.carvolf.carvolfapp.app.signin.FingerprintOffer
+import com.carvolf.carvolfapp.app.signin.FingerprintViewModel
 import com.carvolf.carvolfapp.app.signin.GoogleSignIn
 import com.carvolf.carvolfapp.app.signin.LocalGoogleSignIn
 import com.carvolf.carvolfapp.app.signin.SignInFlow
@@ -55,6 +57,7 @@ import com.carvolf.carvolfapp.shared.data.Session
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 @Serializable data object HomeRoute
 @Serializable data object GaragesRoute
@@ -89,6 +92,8 @@ fun App(google: GoogleSignIn? = null, playIntro: Boolean = false) {
     CarVolfTheme {
         val auth = koinInject<AuthRepository>()
         val session by auth.session.collectAsStateWithLifecycle()
+        // Of the whole app, not of a screen: the offer is made on Sign In and shown on the screen after it.
+        val fingerprint = koinViewModel<FingerprintViewModel>()
         val scope = rememberCoroutineScope()
         var wasSignedIn by remember { mutableStateOf(false) }
         LaunchedEffect(session) {
@@ -103,9 +108,12 @@ fun App(google: GoogleSignIn? = null, playIntro: Boolean = false) {
             if (appVisible) when (val s = session) {
                 Session.Checking -> CvScreen { CvLoading() }
                 is Session.Unavailable -> CvScreen { CvLoadError(s.message, { scope.launch { auth.reload() } }, Modifier.statusBarsPadding().padding(top = CvSpacing.huge)) }
-                Session.SignedOut -> CompositionLocalProvider(LocalGoogleSignIn provides google) { SignInFlow() }
+                Session.SignedOut -> CompositionLocalProvider(LocalGoogleSignIn provides google) { SignInFlow(onSignedIn = fingerprint::offer) }
                 is Session.NeedsDetails -> DetailsScreen(onBack = null, onDone = {})
-                is Session.SignedIn -> Main(s)
+                is Session.SignedIn -> {
+                    Main(s)
+                    FingerprintOffer(s.customer.email, fingerprint)
+                }
             }
         }
         if (introShowing) {

@@ -70,7 +70,12 @@ class CustomerApiJourneyTest {
             assertFailsWith<DataException>("Google never made this token") { api.signInWithGoogle("not-a-token") }
             askCode(api)
             assertFailsWith<DataException> { api.verifyCode(email, if (code == "000000") "000001" else "000000") }
-            api.verifyCode(email, code)
+            val first = "Journey-${Random.nextInt(100_000, 999_999)}"
+            val ticket = api.verifyCode(email, code)
+            assertEquals(Session.SignedOut, api.session.value)
+            assertFailsWith<DataException>("a common password") { api.setPassword(ticket, "password123") }
+            api.setPassword(ticket, first)
+            assertFailsWith<DataException>("a ticket works once") { api.setPassword(ticket, first) }
             assertEquals(Session.NeedsDetails(email), api.session.value)
             assertFailsWith<DataException>("nothing works before the details are given") { api.vehicles() }
             assertFailsWith<DataException>("consent is needed") { api.saveDetails("Asha Verma", mobile) }
@@ -127,14 +132,23 @@ class CustomerApiJourneyTest {
 
             // The same email on another phone: straight in, asked nothing, with everything that was saved.
             val elsewhere = ApiBackend(base, "CarVolfApp/journey", Tokens(), scope, okHttpEngine { System.nanoTime() / 1_000_000 }, { java.util.UUID.randomUUID().toString() })
-            askCode(elsewhere)
-            elsewhere.verifyCode(" ${email.uppercase()} ", code)
+            assertFailsWith<DataException> { elsewhere.signIn(email, "$first-wrong") }
+            elsewhere.signIn(" ${email.uppercase()} ", first)
             assertEquals(Session.SignedIn(Customer(email, mobile, "Asha Verma"), isNew = false), elsewhere.session.value)
             assertEquals(listOf(second.id), elsewhere.vehicles().map { it.id })
             assertEquals(2, elsewhere.appointments().size)
             assertEquals(g.id, elsewhere.yourGarage()?.id)
             elsewhere.saveDetails("Asha Verma", mobile)
             elsewhere.signOut()
+
+            // A forgotten password: the old one and every other sign-in end.
+            val renewed = "$first-again"
+            askCode(elsewhere)
+            elsewhere.setPassword(elsewhere.verifyCode(email, code), renewed)
+            assertFailsWith<DataException> { api.vehicles() }
+            assertEquals(Session.SignedOut, api.session.value)
+            assertFailsWith<DataException> { api.signIn(email, first) }
+            api.signIn(email, renewed)
 
             // The app is closed and opened again: the saved token is enough.
             val reopened = app()

@@ -3,6 +3,7 @@ package com.carvolf.carvolfapp.shared
 import com.carvolf.carvolfapp.shared.validation.Email
 import com.carvolf.carvolfapp.shared.validation.Mobile
 import com.carvolf.carvolfapp.shared.validation.OneTimeCode
+import com.carvolf.carvolfapp.shared.validation.Password
 import com.carvolf.carvolfapp.shared.validation.PersonName
 import com.carvolf.carvolfapp.shared.validation.Problem
 import com.carvolf.carvolfapp.shared.validation.Registration
@@ -78,5 +79,14 @@ class ValidationTest {
         listOf("", "41728", "4172834", "41728a").forEach { assertFalse(OneTimeCode.isComplete(it), it) }
         assertNull(Problem.error("Clutch slips on hills"))
         listOf("", "   ", "noise").forEach { assertNotNull(Problem.error(it), it) }
+    }
+
+    @Test
+    fun newPasswords() {
+        val email = "asha.verma@example.com"
+        listOf("Monsoon-42x", "मेरी गाड़ी तेज", "a b c d e f", " 12 spaces ").forEach { assertNull(Password.error(it, email), it) }
+        listOf("", "short-1", "x1y2".repeat(33), "Password123", "aaaaaaaa", "asha.verma", " Asha.Verma@example.com".trim()).forEach { assertNotNull(Password.error(it, email), it) }
+        assertNull(Password.missing("1"), "signing in accepts whatever was once set")
+        assertNotNull(Password.missing(""))
     }
 }
