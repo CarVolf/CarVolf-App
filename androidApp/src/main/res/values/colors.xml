@@ -1,5 +1,6 @@
 <resources>
-    <!-- The same values as CvColors (composeApp design/tokens/Colors.kt), for what Android draws before the app does. -->
-    <color name="brand">#FFD600</color>
+    <!-- The circle in design/app-icon.svg. -->
+    <color name="launcher_background">#F6F8F9</color>
+    <!-- The same value as CvColors (composeApp design/tokens/Colors.kt), for what Android draws before the app does. -->
     <color name="window_background">#FFFFFF</color>
 </resources>

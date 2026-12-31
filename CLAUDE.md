@@ -25,7 +25,7 @@ Then look at it on a phone. Rules and logic go in `shared`, with tests.
 - Buttons, chips and time choices are pills. Fields and search have 8dp corners. Cards have 16dp corners.
 - Links, the back arrow and the field being typed in are blue (`CvColors.accent`). Section titles are slate.
 - Figma's grey-blue, green and red are too faint to read on white: use the darker ones in `CvColors`.
-- `CvPlate` is the only way to show a registration number as a plate, `BrandLogo` the only way to show the logo. The colour logo appears only inside the Sign In photo (`CvSignInPhoto`), in the launch intro (`SplashIntro`) and while a page loads (`CvLogoLoader`, through `CvLoading`).
+- `CvPlate` is the only way to show a registration number as a plate, `BrandLogo` the only way to show the logo. The colour logo appears only on the launcher icon (`ic_launcher_foreground.xml`, from `design/app-icon.svg`), inside the Sign In photo (`CvSignInPhoto`), in the launch intro (`SplashIntro`) and while a page loads (`CvLogoLoader`, through `CvLoading`).
 - `BrandArt.kt` and `splash_car.xml` are generated: change the SVGs in `design/` and run `node design/tools/brand-art.js`.
 - One yellow button per screen. Chosen chips, days, times, fuel and the current tab are yellow with near-black text.
 - Light only: no dark design is approved.
