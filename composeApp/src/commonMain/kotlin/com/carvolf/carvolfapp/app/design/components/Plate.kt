@@ -40,7 +40,7 @@ enum class PlateSize(
     /** On the Home card. */
     Medium(45.dp, 27.dp, 2.dp, 7.dp, 25.dp, 11.dp, 10.dp, 1.dp, 9.dp),
     /** Sign In and Add Vehicle: fills the width it is given. */
-    Large(59.dp, 33.dp, 2.dp, 8.dp, 33.dp, 15.dp, 13.dp, 2.dp, 11.dp),
+    Large(59.dp, 33.dp, 2.5.dp, 8.dp, 33.dp, 15.dp, 13.dp, 2.dp, 11.dp),
 }
 
 /** The Indian number plate, the app's signature. [example] greys the text out while nothing is typed. */

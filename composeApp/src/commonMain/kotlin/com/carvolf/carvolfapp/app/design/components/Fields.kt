@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -37,7 +38,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -85,9 +89,13 @@ fun CvFieldError(error: String, modifier: Modifier = Modifier) {
 }
 
 /** The pill (or [shape]) around an input: grey, black with a yellow halo in focus, red on error. */
-@Composable
-private fun Modifier.fieldFrame(focused: Boolean, error: Boolean, shape: Shape = CvRadius.pill): Modifier {
-    val halo = if (focused && !error) border(CvStroke.halo, CvColors.primary, shape).padding(CvStroke.halo) else padding(CvStroke.halo)
+private fun Modifier.fieldFrame(focused: Boolean, error: Boolean, shape: CornerBasedShape = CvRadius.pill): Modifier {
+    // The halo is drawn outside the field, so fields stay as wide as buttons and don't move on focus.
+    val halo = if (!focused || error) this else drawBehind {
+        val out = CvStroke.halo.toPx()
+        val corner = shape.topStart.toPx(size, this) + out
+        drawRoundRect(CvColors.primary, Offset(-out, -out), Size(size.width + out * 2, size.height + out * 2), CornerRadius(corner))
+    }
     return halo.background(CvColors.surface, shape).border(
         if (focused || error) CvStroke.focus else CvStroke.thin,
         when { error -> CvColors.danger; focused -> CvColors.ink; else -> CvColors.fieldBorder }, shape,
@@ -282,7 +290,7 @@ private fun <T> CvOptionSheet(title: String, options: List<T>, selected: T?, onS
 fun CvCodeBoxes(code: String, modifier: Modifier = Modifier, error: Boolean = false) {
     Row(
         modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = "Code, ${code.length} of ${OneTimeCode.LENGTH} digits entered" },
-        horizontalArrangement = Arrangement.spacedBy(CvSpacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(CvSpacing.sm),
     ) {
         repeat(OneTimeCode.LENGTH) { i ->
             Box(Modifier.weight(1f).fieldFrame(focused = i == code.length, error = error).height(CvSize.codeBox), contentAlignment = Alignment.Center) {

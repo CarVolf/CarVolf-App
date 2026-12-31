@@ -2,6 +2,8 @@ package com.carvolf.carvolfapp.app.signin
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,12 +12,16 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -63,6 +70,7 @@ import com.carvolf.carvolfapp.shared.sample.SampleData
 import com.carvolf.carvolfapp.shared.validation.Mobile
 import com.carvolf.carvolfapp.shared.validation.OneTimeCode
 import com.carvolf.carvolfapp.shared.validation.PersonName
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -86,6 +94,11 @@ private fun MobileScreen(vm: SignInViewModel, onSent: () -> Unit) {
     val environment = koinInject<AppEnvironment>()
     val focus = LocalFocusManager.current
     var legal by rememberSaveable { mutableStateOf<LegalText?>(null) }
+    // The keyboard would otherwise cover Send Code.
+    val form = remember { BringIntoViewRequester() }
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime
+    LaunchedEffect(form) { snapshotFlow { ime.getBottom(density) }.collectLatest { if (it > 0) form.bringIntoView() } }
     val send = { focus.clearFocus(); vm.sendCode(onSent) }
     CvScreen {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -98,8 +111,10 @@ private fun MobileScreen(vm: SignInViewModel, onSent: () -> Unit) {
                 CvPlate(SampleData.vehicles.first().registration, Modifier.padding(top = CvSpacing.huge).widthIn(max = CvSize.plateMax), PlateSize.Large)
             }
             Column(Modifier.padding(horizontal = CvSpacing.page).padding(top = CvSpacing.xxl, bottom = CvSpacing.xxl).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(CvSpacing.lg)) {
-                CvMobileField("Mobile Number", vm.mobile, onDone = send, error = state.mobileError)
-                CvButton("Send Code", send, loading = state.busy)
+                Column(Modifier.bringIntoViewRequester(form), verticalArrangement = Arrangement.spacedBy(CvSpacing.lg)) {
+                    CvMobileField("Mobile Number", vm.mobile, onDone = send, error = state.mobileError)
+                    CvButton("Send Code", send, loading = state.busy)
+                }
                 ConsentText { legal = it }
                 if (environment.sampleData) {
                     CvSampleNotice("Sample data. No message is sent and any 6-digit code works. ${Mobile.display(SampleData.RETURNING_MOBILE)} signs in with a car and appointments; any other number is a new customer.")

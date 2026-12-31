@@ -7,6 +7,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.carvolf.carvolfapp.app.resources.Res
@@ -27,7 +28,12 @@ internal fun sjProFamily(): FontFamily = FontFamily(
 @Immutable
 class CvTypography(private val family: FontFamily) {
     private fun style(size: Double, line: Int, weight: FontWeight, tracking: Double = 0.0) =
-        TextStyle(fontFamily = family, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, letterSpacing = tracking.em)
+        TextStyle(fontFamily = family, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, letterSpacing = tracking.em, lineHeightStyle = FullLine)
+
+    private companion object {
+        /** Without it Compose trims a single line to its glyphs, and everything sits tighter than designed. */
+        val FullLine = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+    }
 
     val hero = style(36.0, 42, FontWeight.Bold, -0.03)
     val headline = style(28.0, 34, FontWeight.Bold, -0.03)
@@ -43,7 +49,7 @@ class CvTypography(private val family: FontFamily) {
     val body = style(14.0, 20, FontWeight.Normal)
     val bodyStrong = style(14.0, 20, FontWeight.SemiBold)
     val label = style(14.0, 18, FontWeight.Medium)
-    val note = style(13.0, 18, FontWeight.Normal)
+    val note = style(13.0, 19, FontWeight.Normal)
     val nav = style(12.0, 16, FontWeight.Medium)
     val digit = style(24.0, 30, FontWeight.SemiBold)
     val dayNumber = style(19.0, 22, FontWeight.Bold)
