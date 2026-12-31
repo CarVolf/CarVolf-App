@@ -12,10 +12,12 @@ import com.carvolf.carvolfapp.shared.format.indiaNow
 import com.carvolf.carvolfapp.shared.model.Appointment
 import com.carvolf.carvolfapp.shared.model.AppointmentGarage
 import com.carvolf.carvolfapp.shared.model.AppointmentStatus
+import com.carvolf.carvolfapp.shared.model.AppointmentVehicle
 import com.carvolf.carvolfapp.shared.model.BookingTimes
+import com.carvolf.carvolfapp.shared.model.Branch
 import com.carvolf.carvolfapp.shared.model.CancelReason
+import com.carvolf.carvolfapp.shared.model.CancelledBy
 import com.carvolf.carvolfapp.shared.model.Customer
-import com.carvolf.carvolfapp.shared.model.DeclineReason
 import com.carvolf.carvolfapp.shared.model.Garage
 import com.carvolf.carvolfapp.shared.model.NewVehicle
 import com.carvolf.carvolfapp.shared.model.ServiceCategory
@@ -69,6 +71,9 @@ class SampleBackend(
 
     // Sign-in
 
+    /** Nothing is saved between runs, so there is never anything to ask about. */
+    override suspend fun reload() = Unit
+
     override suspend fun requestCode(mobile: String) {
         call()
         Mobile.error(mobile)?.let(::refuse)
@@ -88,13 +93,16 @@ class SampleBackend(
         }
     }
 
-    override suspend fun saveName(name: String) {
+    override suspend fun saveName(name: String, consentVersion: String?) {
         call()
         PersonName.error(name)?.let(::refuse)
         sessionState.value = when (val s = sessionState.value) {
-            is Session.NeedsDetails -> Session.SignedIn(Customer(s.mobile, name.trim()), isNew = true)
+            is Session.NeedsDetails -> {
+                if (consentVersion == null) refuse("Agree to how CarVolf uses your details first.")
+                Session.SignedIn(Customer(s.mobile, name.trim()), isNew = true)
+            }
             is Session.SignedIn -> s.copy(customer = s.customer.copy(name = name.trim()))
-            Session.SignedOut -> refuse("Sign in again.")
+            Session.SignedOut, Session.Checking, is Session.Unavailable -> refuse("Sign in again.")
         }
     }
 
@@ -155,7 +163,7 @@ class SampleBackend(
         val words = query.trim()
         return SampleData.garages.filter { g ->
             (category == null || category in g.categories) &&
-                (words.isEmpty() || listOf(g.city, g.area, g.pincode, g.name).any { it.contains(words, ignoreCase = true) })
+                (words.isEmpty() || (g.branches.flatMap { listOf(it.city, it.area, it.pincode) } + g.name).any { it.contains(words, ignoreCase = true) })
         }
     }
 
@@ -167,6 +175,12 @@ class SampleBackend(
     override suspend fun yourGarage(): Garage? {
         call()
         return appointments.maxByOrNull { it.requestedAt }?.let { last -> SampleData.garages.firstOrNull { it.id == last.garage.id } }
+    }
+
+    override suspend fun register(id: String) {
+        call()
+        requireSignedIn()
+        findGarage(id)
     }
 
     private fun findGarage(id: String): Garage =
@@ -193,20 +207,24 @@ class SampleBackend(
         requireSignedIn()
         val garage = findGarage(booking.garageId)
         val vehicle = vehicles.firstOrNull { it.id == booking.vehicleId } ?: refuse("Choose a vehicle.")
-        val services = garage.services.filter { it.id in booking.serviceIds }.map { it.name }
-        if (garage.hasServiceList) {
+        if (booking.branchId != null && garage.branches.none { it.id == booking.branchId }) refuse("This branch no longer takes bookings. Choose another.")
+        val branch = garage.branch(booking.branchId)
+        val offered = garage.servicesAt(branch)
+        val services = offered.filter { it.id in booking.serviceIds }.map { it.name }
+        if (offered.isNotEmpty()) {
+            if (booking.serviceIds.any { id -> offered.none { it.id == id } }) refuse("A service you chose isn't offered at this branch. Choose again.")
             if (services.isEmpty()) refuse("Choose at least one service.")
         } else {
             Problem.error(booking.problem.orEmpty())?.let(::refuse)
         }
         val now = now()
-        if (!BookingTimes.isBookable(garage.hours, booking.preferredTime, now)) refuse("The garage is closed at that time. Choose another.")
+        if (!BookingTimes.isBookable(branch.hours, booking.preferredTime, now)) refuse("The garage is closed at that time. Choose another.")
         val appointment = Appointment(
             id = "new-appointment-${nextId++}",
-            garage = garage.forAppointment(),
-            vehicle = vehicle,
+            garage = garage.forAppointment(branch),
+            vehicle = vehicle.forAppointment(),
             services = services,
-            problem = booking.problem?.trim().takeUnless { garage.hasServiceList },
+            problem = booking.problem?.trim().takeIf { offered.isEmpty() },
             requestedFor = booking.preferredTime,
             status = AppointmentStatus.Requested,
             requestedAt = now,
@@ -217,14 +235,15 @@ class SampleBackend(
 
     override suspend fun cancel(id: String, reason: CancelReason): Appointment {
         call()
-        return change(id, AppointmentStatus.Cancelled) { it.copy(closedAt = now(), cancelReason = reason) }
+        return change(id, AppointmentStatus.Cancelled) { it.copy(closedAt = now(), cancelledBy = CancelledBy.Customer, cancelReason = reason.label) }
     }
 
     /** Debug control: what the garage does. [time] is the time it confirms, when it differs from the requested one. */
     fun garageResponds(id: String, status: AppointmentStatus, time: LocalDateTime? = null): Appointment = change(id, status) {
         when (status) {
             AppointmentStatus.Confirmed -> it.copy(confirmedAt = now(), confirmedFor = time ?: it.requestedFor)
-            AppointmentStatus.Declined -> it.copy(closedAt = now(), declineReason = DeclineReason.FullyBooked)
+            AppointmentStatus.Declined -> it.copy(closedAt = now(), declineReason = SampleData.FULLY_BOOKED)
+            AppointmentStatus.Cancelled -> it.copy(closedAt = now(), cancelledBy = CancelledBy.Garage)
             else -> it.copy(closedAt = now())
         }
     }
@@ -238,4 +257,5 @@ class SampleBackend(
     }
 }
 
-internal fun Garage.forAppointment() = AppointmentGarage(id, name, area, "$address, $area, $city $pincode", phone)
+internal fun Garage.forAppointment(branch: Branch = main) = AppointmentGarage(id, name, branch.area, branch.fullAddress, branch.phone)
+internal fun Vehicle.forAppointment() = AppointmentVehicle(id, registration, "$make $model")

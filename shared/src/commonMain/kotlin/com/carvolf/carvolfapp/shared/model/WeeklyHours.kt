@@ -10,35 +10,57 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
 
-/** One opening and closing time, the same on every open day; the garage is closed on [closedOn]. */
-data class WeeklyHours(val opens: LocalTime, val closes: LocalTime, val closedOn: Set<DayOfWeek> = emptySet()) {
-    fun isOpenOn(date: LocalDate): Boolean = date.dayOfWeek !in closedOn
+data class DayHours(val opens: LocalTime, val closes: LocalTime) {
+    operator fun contains(time: LocalTime): Boolean = time >= opens && time < closes
+}
 
-    fun isOpenAt(at: LocalDateTime): Boolean = isOpenOn(at.date) && at.time >= opens && at.time < closes
+data class Holiday(val date: LocalDate, val name: String)
+
+/** When a branch is open: each weekday's own hours, closed on a weekday that has none and on the garage's [holidays]. */
+data class WeeklyHours(val days: Map<DayOfWeek, DayHours>, val holidays: List<Holiday> = emptyList()) {
+    /** The hours on this date, or null when closed. */
+    fun on(date: LocalDate): DayHours? = days[date.dayOfWeek].takeIf { holidays.none { it.date == date } }
+
+    fun isOpenOn(date: LocalDate): Boolean = on(date) != null
+
+    fun isOpenAt(at: LocalDateTime): Boolean = on(at.date)?.contains(at.time) == true
 
     /** "Open until 7:30 pm", "Closed, opens 9:30 am" (today or tomorrow) or "Closed, opens Mon 9:30 am". */
     fun statusAt(now: LocalDateTime): String {
-        if (isOpenAt(now)) return "Open until ${formatTime(closes)}"
-        val laterToday = isOpenOn(now.date) && now.time < opens
-        val next = if (laterToday) now.date else (1..7).map { now.date.plus(it, DateTimeUnit.DAY) }.firstOrNull(::isOpenOn) ?: return "Closed"
-        val day = if (next <= now.date.plus(1, DateTimeUnit.DAY)) "" else "${next.dayOfWeek.shortName} "
-        return "Closed, opens $day${formatTime(opens)}"
+        val today = on(now.date)
+        if (today != null && now.time in today) return "Open until ${formatTime(today.closes)}"
+        val first = if (today != null && now.time < today.opens) 0 else 1
+        for (ahead in first..7) {
+            val date = now.date.plus(ahead, DateTimeUnit.DAY)
+            val opens = on(date)?.opens ?: continue
+            return "Closed, opens ${if (ahead > 1) "${date.dayOfWeek.shortName} " else ""}${formatTime(opens)}"
+        }
+        return "Closed"
     }
 
-    /** "Monday to Saturday, 9:30 am to 7:30 pm". */
+    /** A line for each run of days with the same hours: "Monday to Saturday, 9:30 am to 7:30 pm", then "Sunday, closed". */
     val summary: String
         get() {
-            val times = "${formatTime(opens)} to ${formatTime(closes)}"
-            val open = DayOfWeek.entries.filter { it !in closedOn }
-            val days = when {
-                open.size == 7 -> "Every day"
-                open.isEmpty() -> return "Closed"
-                open.last().ordinal - open.first().ordinal == open.size - 1 && open.size > 1 -> "${open.first().fullName} to ${open.last().fullName}"
-                closedOn.size == 1 -> "Every day except ${closedOn.first().fullName}"
-                else -> open.joinToString(", ") { it.shortName }
+            val runs = mutableListOf<Pair<DayOfWeek, DayOfWeek>>()
+            DayOfWeek.entries.forEach { day ->
+                val last = runs.lastOrNull()
+                if (last != null && days[last.first] == days[day]) runs[runs.lastIndex] = last.first to day else runs += day to day
             }
-            return "$days, $times"
+            return runs.joinToString("\n") { (from, to) ->
+                val name = when {
+                    runs.size == 1 -> "Every day"
+                    from == to -> from.fullName
+                    else -> "${from.fullName} to ${to.fullName}"
+                }
+                "$name, ${days[from]?.let { "${formatTime(it.opens)} to ${formatTime(it.closes)}" } ?: "closed"}"
+            }
         }
+
+    companion object {
+        /** The same hours every day, except the days it is closed. */
+        fun daily(opens: LocalTime, closes: LocalTime, closedOn: Set<DayOfWeek> = emptySet()) =
+            WeeklyHours((DayOfWeek.entries - closedOn).associateWith { DayHours(opens, closes) })
+    }
 }
 
 /** Which days and times a customer can ask for. The garage still confirms the time. */
@@ -49,9 +71,11 @@ object BookingTimes {
 
     fun days(today: LocalDate): List<LocalDate> = (1..DAYS).map { today.plus(it, DateTimeUnit.DAY) }
 
-    /** The preferred times on offer: those at which the garage is open. */
-    fun times(hours: WeeklyHours): List<LocalTime> =
-        choices.filter { it >= hours.opens && it < hours.closes }.ifEmpty { listOf(hours.opens) }
+    /** The preferred times on offer that day: those at which the garage is open. None when it is closed. */
+    fun times(hours: WeeklyHours, day: LocalDate): List<LocalTime> {
+        val open = hours.on(day) ?: return emptyList()
+        return choices.filter { it in open }.ifEmpty { listOf(open.opens) }
+    }
 
     fun isBookable(hours: WeeklyHours, at: LocalDateTime, now: LocalDateTime): Boolean = at > now && hours.isOpenAt(at)
 }

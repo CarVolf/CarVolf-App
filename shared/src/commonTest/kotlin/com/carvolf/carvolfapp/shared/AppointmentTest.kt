@@ -9,6 +9,7 @@ import com.carvolf.carvolfapp.shared.model.AppointmentStatus.Declined
 import com.carvolf.carvolfapp.shared.model.AppointmentStatus.NoShow
 import com.carvolf.carvolfapp.shared.model.AppointmentStatus.Requested
 import com.carvolf.carvolfapp.shared.model.CancelReason
+import com.carvolf.carvolfapp.shared.model.CancelledBy
 import com.carvolf.carvolfapp.shared.model.StepState
 import com.carvolf.carvolfapp.shared.model.garageUpdates
 import com.carvolf.carvolfapp.shared.model.past
@@ -52,9 +53,12 @@ class AppointmentTest {
 
     @Test
     fun aStoppedTimelineEndsWithWhatHappened() {
-        val cancelledBefore = confirmed.copy(status = Cancelled, confirmedAt = null, confirmedFor = null, closedAt = now, cancelReason = CancelReason.Other)
+        val cancelledBefore = confirmed.copy(status = Cancelled, confirmedAt = null, confirmedFor = null, closedAt = now, cancelledBy = CancelledBy.Customer, cancelReason = CancelReason.Other.label)
         assertEquals(listOf("Request sent", "You cancelled"), cancelledBefore.timeline().map { it.title })
         assertEquals("31 Dec, 7:00 pm. Other", cancelledBefore.timeline().last().detail)
+        val byGarage = confirmed.copy(status = Cancelled, closedAt = now, cancelledBy = CancelledBy.Garage)
+        assertEquals("The garage cancelled", byGarage.timeline().last().title)
+        assertEquals("Shree Auto Care cancelled 2 Jan, 10:00 am.", listOf(byGarage).garageUpdates().first { it.title == "Appointment cancelled" }.detail)
         listOf(Declined, Cancelled, NoShow).forEach { assertEquals(StepState.Stopped, confirmed.copy(status = it).timeline().last().state) }
         assertTrue(confirmed.copy(status = CheckedIn).timeline().all { it.state == StepState.Done })
     }

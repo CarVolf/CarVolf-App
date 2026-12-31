@@ -5,6 +5,7 @@ import com.carvolf.carvolfapp.shared.data.DataException
 import com.carvolf.carvolfapp.shared.data.Session
 import com.carvolf.carvolfapp.shared.model.AppointmentStatus
 import com.carvolf.carvolfapp.shared.model.CancelReason
+import com.carvolf.carvolfapp.shared.model.Consent
 import com.carvolf.carvolfapp.shared.model.Fuel
 import com.carvolf.carvolfapp.shared.model.NewVehicle
 import com.carvolf.carvolfapp.shared.model.ServiceCategory
@@ -32,7 +33,7 @@ class SampleBackendTest {
 
     private suspend fun register(): String {
         backend.verifyCode("9000000001", "123456")
-        backend.saveName(" Asha Verma ")
+        backend.saveName(" Asha Verma ", Consent.VERSION)
         return backend.add(swift).id
     }
 
@@ -41,7 +42,7 @@ class SampleBackendTest {
         backend.requestCode("9000000001")
         backend.verifyCode("9000000001", "123456")
         assertIs<Session.NeedsDetails>(backend.session.value)
-        backend.saveName(" Asha Verma ")
+        backend.saveName(" Asha Verma ", Consent.VERSION)
         val session = assertIs<Session.SignedIn>(backend.session.value)
         assertEquals("Asha Verma", session.customer.name)
         assertTrue(session.isNew)
@@ -122,11 +123,35 @@ class SampleBackendTest {
     }
 
     @Test
+    fun registeringNeedsConsentButALaterNameDoesNot() = runTest {
+        backend.verifyCode("9000000001", "123456")
+        assertFailsWith<DataException> { backend.saveName("Asha Verma") }
+        assertIs<Session.NeedsDetails>(backend.session.value)
+        backend.saveName("Asha Verma", Consent.VERSION)
+        backend.saveName("Asha Sharma")
+        assertEquals("Asha Sharma", assertIs<Session.SignedIn>(backend.session.value).customer.name)
+    }
+
+    @Test
+    fun aBranchHasItsOwnPlaceHoursAndServices() = runTest {
+        val car = register()
+        assertEquals("Marwar Car Care", backend.search("342011", null).single().name, "found by its second branch")
+        val booking = BookingRequest("garage-5", car, listOf("periodic"), null, saturday, "garage-5-ratanada")
+        assertEquals("Airport Road, Ratanada, Jodhpur 342011", backend.request(booking).garage.address)
+        assertFailsWith<DataException>("AC is only at the main branch") { backend.request(booking.copy(serviceIds = listOf("ac"))) }
+        assertFailsWith<DataException>("closes at 1 pm on Saturday") { backend.request(booking.copy(preferredTime = LocalDateTime(2027, 1, 2, 15, 0))) }
+        assertFailsWith<DataException> { backend.request(booking.copy(branchId = "gone")) }
+        val noServices = booking.copy(serviceIds = emptyList(), branchId = "garage-5-basni")
+        assertFailsWith<DataException> { backend.request(noServices) }
+        assertEquals("Clutch slips on hills", backend.request(noServices.copy(problem = "Clutch slips on hills")).problem)
+    }
+
+    @Test
     fun aCancelledAppointmentStaysCancelled() = runTest {
         val car = register()
         val id = backend.request(BookingRequest("garage-1", car, listOf("ac"), null, saturday)).id
         assertFailsWith<DataException>("its appointment is active") { backend.remove(car) }
-        assertEquals(CancelReason.ChangeOfPlans, backend.cancel(id, CancelReason.ChangeOfPlans).cancelReason)
+        assertEquals(CancelReason.ChangeOfPlans.label, backend.cancel(id, CancelReason.ChangeOfPlans).cancelReason)
         assertFailsWith<DataException> { backend.cancel(id, CancelReason.Other) }
         assertFailsWith<DataException> { backend.garageResponds(id, AppointmentStatus.Confirmed) }
         backend.remove(car)
@@ -142,7 +167,7 @@ class SampleBackendTest {
         register()
         backend.signOut()
         backend.verifyCode("9000000002", "123456")
-        backend.saveName("Imran Khan")
+        backend.saveName("Imran Khan", Consent.VERSION)
         assertTrue(backend.vehicles().isEmpty())
     }
 

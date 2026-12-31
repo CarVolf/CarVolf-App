@@ -1,6 +1,7 @@
 package com.carvolf.carvolfapp.shared.model
 
 import com.carvolf.carvolfapp.shared.format.formatDayTime
+import com.carvolf.carvolfapp.shared.format.placeLine
 import kotlinx.datetime.LocalDateTime
 
 /** Where a booking stands. A booking starts as a request; only the garage confirms it. */
@@ -36,18 +37,18 @@ enum class CancelReason(val label: String) {
     Other("Other"),
 }
 
-/** Why the garage declines. */
-enum class DeclineReason(val label: String) {
-    FullyBooked("Fully booked that day"),
-    ServiceNotOffered("Service not offered"),
-    ClosedThatDay("Closed that day"),
-    Other("Other"),
+enum class CancelledBy { Customer, Garage }
+
+/**
+ * The part of a garage an appointment needs, as booked, so it still reads right if the garage stops taking bookings.
+ * [address] is the whole of it, for Directions. Any of the texts can be empty except the name.
+ */
+data class AppointmentGarage(val id: String, val name: String, val area: String, val address: String, val phone: String) {
+    val place: String get() = placeLine(name, area)
 }
 
-/** The part of a garage an appointment needs, kept with it so it still reads right if the garage stops taking bookings. */
-data class AppointmentGarage(val id: String, val name: String, val area: String, val address: String, val phone: String) {
-    val place: String get() = "$name, $area"
-}
+/** The car as booked. [id] is null once the customer removes it from their account. */
+data class AppointmentVehicle(val id: String?, override val registration: String, override val name: String) : NamedCar
 
 /**
  * [requestedFor] is what the customer asked for; [confirmedFor] is what the garage agreed, which can differ.
@@ -56,7 +57,7 @@ data class AppointmentGarage(val id: String, val name: String, val area: String,
 data class Appointment(
     val id: String,
     val garage: AppointmentGarage,
-    val vehicle: Vehicle,
+    val vehicle: AppointmentVehicle,
     val services: List<String>,
     val problem: String?,
     val requestedFor: LocalDateTime,
@@ -67,8 +68,10 @@ data class Appointment(
     val confirmedAt: LocalDateTime? = null,
     /** When it was declined, cancelled, checked in or marked as a no show. */
     val closedAt: LocalDateTime? = null,
-    val cancelReason: CancelReason? = null,
-    val declineReason: DeclineReason? = null,
+    val cancelledBy: CancelledBy? = null,
+    /** Only the customer's own reason: the garage's is not sent. */
+    val cancelReason: String? = null,
+    val declineReason: String? = null,
 ) {
     /** The confirmed time once there is one, else the requested time. */
     val time: LocalDateTime get() = confirmedFor ?: requestedFor
@@ -102,8 +105,8 @@ fun Appointment.timeline(): List<TimelineStep> {
             TimelineStep("Checked in at the garage", null, StepState.Next),
         )
         AppointmentStatus.CheckedIn -> listOfNotNull(sent, confirmed, closed("Checked in at the garage", null, StepState.Done))
-        AppointmentStatus.Declined -> listOf(sent, closed("Garage declined", declineReason?.label, StepState.Stopped))
-        AppointmentStatus.Cancelled -> listOfNotNull(sent, confirmed, closed("You cancelled", cancelReason?.label, StepState.Stopped))
+        AppointmentStatus.Declined -> listOf(sent, closed("Garage declined", declineReason, StepState.Stopped))
+        AppointmentStatus.Cancelled -> listOfNotNull(sent, confirmed, closed(if (cancelledBy == CancelledBy.Garage) "The garage cancelled" else "You cancelled", cancelReason, StepState.Stopped))
         AppointmentStatus.NoShow -> listOfNotNull(sent, confirmed, closed("Car not brought in", null, StepState.Stopped))
     }
 }
@@ -122,7 +125,8 @@ fun List<Appointment>.garageUpdates(): List<GarageUpdate> = flatMap { a ->
     }
     val closed = a.closedAt?.let { at ->
         when (a.status) {
-            AppointmentStatus.Declined -> GarageUpdate(a.id, "Request declined", "${a.garage.name}: ${a.declineReason?.label ?: "no reason given"}.", at)
+            AppointmentStatus.Declined -> GarageUpdate(a.id, "Request declined", "${a.garage.name}: ${a.declineReason ?: "no reason given"}.", at)
+            AppointmentStatus.Cancelled if a.cancelledBy == CancelledBy.Garage -> GarageUpdate(a.id, "Appointment cancelled", "${a.garage.name} cancelled ${formatDayTime(a.time)}.", at)
             AppointmentStatus.CheckedIn -> GarageUpdate(a.id, "Car checked in", "${a.garage.name} has your ${a.vehicle.name}.", at)
             AppointmentStatus.NoShow -> GarageUpdate(a.id, "Appointment missed", "${a.garage.name} marked your car as not brought in.", at)
             else -> null

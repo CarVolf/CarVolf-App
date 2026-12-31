@@ -2,6 +2,7 @@ package com.carvolf.carvolfapp.shared.data
 
 import com.carvolf.carvolfapp.shared.model.Appointment
 import com.carvolf.carvolfapp.shared.model.CancelReason
+import com.carvolf.carvolfapp.shared.model.Consent
 import com.carvolf.carvolfapp.shared.model.Customer
 import com.carvolf.carvolfapp.shared.model.Garage
 import com.carvolf.carvolfapp.shared.model.NewVehicle
@@ -11,16 +12,22 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.datetime.LocalDateTime
 
 /*
- * Everything the screens know about data. The sample implementation is in shared/sample; the API client will
- * implement the same interfaces. Every suspend function throws DataException, and nothing else, when it fails.
+ * Everything the screens know about data. The sample implementation is in shared/sample and the API's in
+ * shared/api. Every suspend function throws DataException, and nothing else, when it fails.
  */
 
 /** [message] is written for the customer and can be shown as it is. */
-class DataException(override val message: String, val kind: Kind = Kind.Unavailable) : Exception(message) {
+open class DataException(override val message: String, val kind: Kind = Kind.Unavailable) : Exception(message) {
     enum class Kind { Unavailable, Rejected, NotFound }
 }
 
 sealed interface Session {
+    /** There is a saved sign-in, and CarVolf is being asked who it belongs to. */
+    data object Checking : Session
+
+    /** There is a saved sign-in, but CarVolf did not answer. Still signed in: [AuthRepository.reload] asks again. */
+    data class Unavailable(val message: String) : Session
+
     data object SignedOut : Session
 
     /** The code was right, but this is a new customer who has not given a name yet. */
@@ -33,12 +40,17 @@ sealed interface Session {
 interface AuthRepository {
     val session: StateFlow<Session>
 
+    /** Asks again who is signed in, after [Session.Unavailable]. Reports through [session] and never throws. */
+    suspend fun reload()
+
     /** Sends a one-time code to this ten-digit number. */
     suspend fun requestCode(mobile: String)
     suspend fun verifyCode(mobile: String, code: String)
 
-    /** Saves the customer's name: finishes registration, or changes it later. */
-    suspend fun saveName(name: String)
+    /** Finishes registration, which needs the version of the [Consent] they agreed to, or changes the name later. */
+    suspend fun saveName(name: String, consentVersion: String? = null)
+
+    /** Always works, without a connection too. */
     suspend fun signOut()
 
     /** Removes the account, its vehicles and its links to garages. Garages keep their own job and invoice records. */
@@ -64,15 +76,20 @@ interface GarageRepository {
 
     /** The garage the customer booked with last, if any. */
     suspend fun yourGarage(): Garage?
+
+    /** Gives the garage the customer's name and number, without booking. Doing it again changes nothing. */
+    suspend fun register(id: String)
 }
 
-/** Exactly one of [serviceIds] and [problem] is given, depending on whether the garage has a service list. */
+/** Exactly one of [serviceIds] and [problem] is given, depending on whether the branch has services. */
 data class BookingRequest(
     val garageId: String,
     val vehicleId: String,
     val serviceIds: List<String>,
     val problem: String?,
     val preferredTime: LocalDateTime,
+    /** Null for the garage's main branch. */
+    val branchId: String? = null,
 )
 
 interface AppointmentRepository {

@@ -8,6 +8,8 @@ import com.carvolf.carvolfapp.shared.format.formatTime
 import com.carvolf.carvolfapp.shared.format.formatWeekdayTime
 import com.carvolf.carvolfapp.shared.format.initials
 import com.carvolf.carvolfapp.shared.model.BookingTimes
+import com.carvolf.carvolfapp.shared.model.DayHours
+import com.carvolf.carvolfapp.shared.model.Holiday
 import com.carvolf.carvolfapp.shared.model.WeeklyHours
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -19,7 +21,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class FormatAndHoursTest {
-    private val hours = WeeklyHours(LocalTime(9, 30), LocalTime(19, 30), setOf(DayOfWeek.SUNDAY))
+    private val hours = WeeklyHours.daily(LocalTime(9, 30), LocalTime(19, 30), setOf(DayOfWeek.SUNDAY))
 
     @Test
     fun datesTimesAndPrices() {
@@ -47,10 +49,28 @@ class FormatAndHoursTest {
     }
 
     @Test
+    fun eachDayHasItsOwnHoursAndHolidaysAreClosed() {
+        val friday = LocalDate(2027, 1, 1)
+        val varied = WeeklyHours(
+            hours.days + (DayOfWeek.SATURDAY to DayHours(LocalTime(11, 0), LocalTime(14, 0))),
+            listOf(Holiday(friday, "New Year")),
+        )
+        assertEquals("Closed, opens Sat 11:00 am", varied.statusAt(LocalDateTime(2026, 12, 31, 20, 0)), "tomorrow is a holiday")
+        assertFalse(varied.isOpenAt(LocalDateTime(2027, 1, 1, 12, 0)))
+        assertTrue(BookingTimes.times(varied, friday).isEmpty())
+        assertEquals(listOf(LocalTime(12, 0)), BookingTimes.times(varied, LocalDate(2027, 1, 2)))
+        assertEquals("Open until 2:00 pm", varied.statusAt(LocalDateTime(2027, 1, 2, 12, 0)))
+        assertEquals("Closed", WeeklyHours(emptyMap()).statusAt(LocalDateTime(2027, 1, 2, 12, 0)))
+    }
+
+    @Test
     fun hoursAreSummed() {
-        assertEquals("Monday to Saturday, 9:30 am to 7:30 pm", hours.summary)
-        assertEquals("Every day, 9:30 am to 7:30 pm", hours.copy(closedOn = emptySet()).summary)
-        assertEquals("Every day except Thursday, 9:30 am to 7:30 pm", hours.copy(closedOn = setOf(DayOfWeek.THURSDAY)).summary)
+        val everyDay = WeeklyHours.daily(LocalTime(9, 30), LocalTime(19, 30))
+        assertEquals("Monday to Saturday, 9:30 am to 7:30 pm\nSunday, closed", hours.summary)
+        assertEquals("Every day, 9:30 am to 7:30 pm", everyDay.summary)
+        assertEquals("Every day, closed", WeeklyHours(emptyMap()).summary)
+        val shortSaturday = WeeklyHours(hours.days + (DayOfWeek.SATURDAY to DayHours(LocalTime(9, 30), LocalTime(14, 0))))
+        assertEquals("Monday to Friday, 9:30 am to 7:30 pm\nSaturday, 9:30 am to 2:00 pm\nSunday, closed", shortSaturday.summary)
     }
 
     @Test
@@ -58,8 +78,11 @@ class FormatAndHoursTest {
         val now = LocalDateTime(2026, 12, 31, 18, 0)
         assertEquals(LocalDate(2027, 1, 1), BookingTimes.days(now.date).first())
         assertEquals(BookingTimes.DAYS, BookingTimes.days(now.date).size)
-        assertEquals(3, BookingTimes.times(hours).size)
-        assertEquals(listOf(LocalTime(15, 0)), BookingTimes.times(hours.copy(opens = LocalTime(13, 0))))
+        val saturday = LocalDate(2027, 1, 2)
+        assertEquals(3, BookingTimes.times(hours, saturday).size)
+        assertEquals(listOf(LocalTime(15, 0)), BookingTimes.times(WeeklyHours.daily(LocalTime(13, 0), LocalTime(19, 30)), saturday))
+        assertEquals(listOf(LocalTime(18, 0)), BookingTimes.times(WeeklyHours.daily(LocalTime(18, 0), LocalTime(22, 0)), saturday), "opens after every choice")
+        assertTrue(BookingTimes.times(hours, LocalDate(2027, 1, 3)).isEmpty(), "Sunday")
         assertTrue(BookingTimes.isBookable(hours, LocalDateTime(2027, 1, 2, 10, 0), now))
         assertFalse(BookingTimes.isBookable(hours, LocalDateTime(2027, 1, 3, 10, 0), now), "Sunday")
         assertFalse(BookingTimes.isBookable(hours, LocalDateTime(2026, 12, 31, 10, 0), now), "already past")
