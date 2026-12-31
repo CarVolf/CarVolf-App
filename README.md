@@ -1,6 +1,6 @@
 # CarVolf customer app
 
-The app for car owners: sign in with a mobile number and one-time code, add a car, choose a garage, request a service and follow the booking. Kotlin Multiplatform with Compose Multiplatform; Android now, iOS later.
+The app for car owners: sign in with Google or an emailed code, add a car, choose a garage, request a service and follow the booking. Kotlin Multiplatform with Compose Multiplatform; Android now, iOS later.
 
 It runs on made-up sample data or on CarVolf's customer API (`/api/customer/v1` in API-CarVolf). See [Which data](#which-data). Nothing is live yet.
 
@@ -38,13 +38,25 @@ carvolf.customerApiBaseUrl=http://10.0.2.2:6003
 carvolf.customerApiBaseUrl=http://localhost:6003
 ```
 
+**The API still signs in with a mobile number**, so this app can't sign in to it until the changes in [docs/customer-sign-in-api.md](docs/customer-sign-in-api.md) are made there.
+
 Remove the line and build again to go back to sample data. Plain HTTP works in debug builds only, and only to those two addresses.
 
 The API is off unless it runs with `CUSTOMER_API_ENABLED=true`. In development it prints each sign-in code in its console. A garage appears only when its Online Bookings are on, CarVolf turned on `appointments` for it, and it has an active branch; its services need `job_services`.
 
+## Google sign-in
+
+On sample data the button signs in a made-up customer and never asks Google. On an API it needs the owner's client IDs; without one the button is hidden and email still works.
+
+1. In Google Cloud, set up the Google Auth Platform and create a **Web** client. The app and the API both use its ID.
+2. Create an **Android** client for `com.carvolf.carvolfapp.debug` with the debug key's SHA-1 (`./gradlew :androidApp:signingReport`), and later one for `com.carvolf.carvolfapp` with the Play signing key's.
+3. Debug: `carvolf.googleWebClientId=…apps.googleusercontent.com` in `local.properties`. Release: `liveGoogleWebClientId` in `androidApp/build.gradle.kts`.
+
+If the chooser closes by itself, the Android client's package name or SHA-1 is usually wrong.
+
 ## Try the sample data
 
-- Any 6-digit code signs in. `98290 12345` is a customer with a car and appointments; any other valid number is a new customer.
+- Any 6-digit code signs in. `ramesh@example.com` is a customer with a car and appointments. Any other email is a new customer; sign out and in again with it and nothing is asked twice.
 - Open an appointment to answer for the garage: confirm, change the time, decline, cancel, check in or mark a no show.
 - Account, Sample Data, Make loading fail shows the error screens.
 - Sample garages: Shree Auto Care shows prices, Rajasthan Motors hides them, Balaji Motor Works has no service list, Marwar Car Care in Jodhpur has three branches.

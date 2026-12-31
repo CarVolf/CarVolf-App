@@ -22,6 +22,8 @@ Customer endpoints never share a handler with the staff `/api/v1`. The app uses 
 
 ## 3. Sign-in
 
+> **Replaced on 31 Dec 2026** by Google and emailed codes: see `customer-sign-in-api.md`. What follows is the mobile number test, kept as a record.
+
 A second Better Auth instance with its own tables: `customer_account`, `customer_session`, `customer_auth_account`, `customer_verification` (`api-platform-database.md` §4.7).
 
 Tested on 31 Dec 2026 with the installed Better Auth 1.7.22, the `phone-number` and signed `bearer` plugins, and an in-memory Postgres:

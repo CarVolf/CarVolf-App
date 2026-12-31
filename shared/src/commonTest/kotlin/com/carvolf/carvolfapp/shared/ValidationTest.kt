@@ -1,5 +1,6 @@
 package com.carvolf.carvolfapp.shared
 
+import com.carvolf.carvolfapp.shared.validation.Email
 import com.carvolf.carvolfapp.shared.validation.Mobile
 import com.carvolf.carvolfapp.shared.validation.OneTimeCode
 import com.carvolf.carvolfapp.shared.validation.PersonName
@@ -13,6 +14,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ValidationTest {
+    @Test
+    fun emailsAreReadHoweverTheyAreTyped() {
+        assertEquals("asha@example.com", Email.normalise(" Asha@Example.com "))
+        listOf("asha@example.com", " A.b+c@mail.example.co.in ").forEach { assertNull(Email.error(it), it) }
+        listOf("", "asha", "asha@", "@example.com", "asha@example", "asha@example.", "a b@example.com", "a@b@example.com", "a@example..com").forEach { assertNotNull(Email.error(it), it) }
+    }
+
     @Test
     fun mobileNumbersAreReadHoweverTheyArePasted() {
         listOf("9829012345", "98290 12345", "+91 98290-12345", "098290 12345", "919829012345", "0091 9829012345").forEach {

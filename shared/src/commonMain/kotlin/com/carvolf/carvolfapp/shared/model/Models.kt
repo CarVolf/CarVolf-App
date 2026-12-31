@@ -3,8 +3,11 @@ package com.carvolf.carvolfapp.shared.model
 import com.carvolf.carvolfapp.shared.format.formatPrice
 import com.carvolf.carvolfapp.shared.format.placeLine
 
-/** The signed-in car owner. [mobile] is the ten digits, without +91. */
-data class Customer(val mobile: String, val name: String)
+/**
+ * The signed-in car owner. [email] is who they are: proven by a code or by Google. [mobile] is the ten digits, without
+ * +91, for garages to call. Nobody has checked it, so it never decides whose records these are.
+ */
+data class Customer(val email: String, val mobile: String, val name: String)
 
 enum class Fuel(val label: String) { Petrol("Petrol"), Diesel("Diesel"), Cng("CNG"), Electric("Electric") }
 

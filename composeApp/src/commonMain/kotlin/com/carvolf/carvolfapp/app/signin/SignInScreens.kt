@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -36,6 +35,8 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withLink
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
@@ -47,6 +48,7 @@ import com.carvolf.carvolfapp.app.design.components.CvButton
 import com.carvolf.carvolfapp.app.design.components.CvCheckRow
 import com.carvolf.carvolfapp.app.design.components.CvCodeBoxes
 import com.carvolf.carvolfapp.app.design.components.CvFieldError
+import com.carvolf.carvolfapp.app.design.components.CvGoogleButton
 import com.carvolf.carvolfapp.app.design.components.CvKeypad
 import com.carvolf.carvolfapp.app.design.components.CvMobileField
 import com.carvolf.carvolfapp.app.design.components.CvSampleNotice
@@ -65,7 +67,7 @@ import com.carvolf.carvolfapp.app.ui.LegalSheet
 import com.carvolf.carvolfapp.app.ui.LegalText
 import com.carvolf.carvolfapp.shared.model.Consent
 import com.carvolf.carvolfapp.shared.sample.SampleData
-import com.carvolf.carvolfapp.shared.validation.Mobile
+import com.carvolf.carvolfapp.shared.validation.Email
 import com.carvolf.carvolfapp.shared.validation.OneTimeCode
 import com.carvolf.carvolfapp.shared.validation.PersonName
 import kotlinx.coroutines.flow.collectLatest
@@ -73,23 +75,24 @@ import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-@Serializable private data object MobileRoute
+@Serializable private data object EmailRoute
 @Serializable private data object CodeRoute
 
 @Composable
 fun SignInFlow() {
     val vm = koinViewModel<SignInViewModel>()
     val nav = rememberNavController()
-    NavHost(nav, startDestination = MobileRoute, enterTransition = { screenEnter }, exitTransition = { screenExit }) {
-        composable<MobileRoute> { MobileScreen(vm, onSent = { nav.navigate(CodeRoute) { launchSingleTop = true } }) }
+    NavHost(nav, startDestination = EmailRoute, enterTransition = { screenEnter }, exitTransition = { screenExit }) {
+        composable<EmailRoute> { EmailScreen(vm, onSent = { nav.navigate(CodeRoute) { launchSingleTop = true } }) }
         composable<CodeRoute> { CodeScreen(vm, onBack = { nav.popBackStack() }) }
     }
 }
 
 @Composable
-private fun MobileScreen(vm: SignInViewModel, onSent: () -> Unit) {
+private fun EmailScreen(vm: SignInViewModel, onSent: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val environment = koinInject<AppEnvironment>()
+    val google = if (environment.sampleData) SampleGoogleSignIn else LocalGoogleSignIn.current
     val focus = LocalFocusManager.current
     var legal by rememberSaveable { mutableStateOf<LegalText?>(null) }
     // The keyboard would otherwise cover Send Code.
@@ -107,12 +110,20 @@ private fun MobileScreen(vm: SignInViewModel, onSent: () -> Unit) {
                     Text("Book your car's next service", style = CvType.body, color = CvColors.textSecondary)
                 }
                 Column(Modifier.bringIntoViewRequester(form), verticalArrangement = Arrangement.spacedBy(CvSpacing.lg)) {
-                    CvMobileField("Mobile Number", vm.mobile, onDone = send, error = state.mobileError)
-                    CvButton("Send Code", send, loading = state.busy)
+                    CvTextField(
+                        "Email", vm.email, placeholder = "name@example.com", error = state.emailError, inputTransformation = InputTransformation.maxLengthTrim(Email.MAX_LENGTH),
+                        capitalization = KeyboardCapitalization.None, autoCorrect = false, keyboardType = KeyboardType.Email, onDone = send,
+                    )
+                    CvButton("Send Code", send, loading = state.busy && !state.withGoogle)
+                }
+                if (google != null) {
+                    Text("or", style = CvType.note, color = CvColors.textMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    CvGoogleButton({ focus.clearFocus(); vm.signInWithGoogle(google) }, loading = state.withGoogle)
+                    state.googleError?.let { CvFieldError(it) }
                 }
                 ConsentText { legal = it }
                 if (environment.sampleData) {
-                    CvSampleNotice("Sample data. No message is sent and any 6-digit code works. ${Mobile.display(SampleData.RETURNING_MOBILE)} signs in with a car and appointments; any other number is a new customer.")
+                    CvSampleNotice("Sample data. No email is sent and any 6-digit code works. ${SampleData.RETURNING_EMAIL} signs in with a car and appointments; any other email is a new customer. Google is not asked: its button signs in a made-up new customer.")
                 }
             }
         }
@@ -125,7 +136,7 @@ private fun ConsentText(onOpen: (LegalText) -> Unit) {
     val strong = TextLinkStyles(CvType.bodyStrong.toSpanStyle().copy(color = CvColors.accent, fontSize = CvType.note.fontSize))
     val text = remember(strong) {
         buildAnnotatedString {
-            append("We'll text you a 6-digit code. By continuing you agree to the ")
+            append("We'll email you a 6-digit code. By continuing you agree to the ")
             withLink(LinkAnnotation.Clickable("terms", strong) { onOpen(LegalText.Terms) }) { append("Terms") }
             append(" and ")
             withLink(LinkAnnotation.Clickable("privacy", strong) { onOpen(LegalText.Privacy) }) { append("Privacy Policy") }
@@ -144,10 +155,9 @@ private fun CodeScreen(vm: SignInViewModel, onBack: () -> Unit) {
     ) {
         CvScroll {
             Text("Enter the 6-digit code", style = CvType.hero, color = CvColors.ink, modifier = Modifier.padding(top = CvSpacing.lg).semantics { heading() })
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Sent to +91 ${Mobile.display(vm.mobile.text.toString())}.", style = CvType.body, color = CvColors.textMuted)
-                CvTextLink("Change", onBack)
-            }
+            // An email can be long, so the link goes below it.
+            Text("Sent to ${Email.normalise(vm.email.text.toString())}. If it isn't in your inbox, check spam.", style = CvType.body, color = CvColors.textMuted, modifier = Modifier.padding(top = CvSpacing.xs))
+            CvTextLink("Change Email", onBack)
             CvCodeBoxes(state.code, Modifier.padding(top = CvSpacing.sm), error = state.codeError != null)
             state.codeError?.let { CvFieldError(it, Modifier.padding(top = CvSpacing.sm)) }
             CvButton("Verify", vm::verify, Modifier.padding(top = CvSpacing.xl), enabled = OneTimeCode.isComplete(state.code), loading = state.busy)
@@ -166,6 +176,7 @@ private fun CodeScreen(vm: SignInViewModel, onBack: () -> Unit) {
 @Composable
 fun DetailsScreen(onBack: (() -> Unit)?, onDone: () -> Unit) {
     val vm = koinViewModel<DetailsViewModel>()
+    val focus = LocalFocusManager.current
     val state by vm.state.collectAsStateWithLifecycle()
     CvScreen(
         topBar = if (onBack == null) null else ({ CvTopBar("Your Details", onBack) }),
@@ -173,17 +184,19 @@ fun DetailsScreen(onBack: (() -> Unit)?, onDone: () -> Unit) {
     ) {
         CvScroll(if (onBack == null) Modifier.statusBarsPadding() else Modifier) {
             if (onBack == null) {
-                Text("What is your name?", style = CvType.hero, color = CvColors.ink, modifier = Modifier.padding(top = CvSpacing.huge).semantics { heading() })
-                Text("Garages see it when you book.", style = CvType.body, color = CvColors.textMuted, modifier = Modifier.padding(top = CvSpacing.xs))
+                Text("Your Details", style = CvType.hero, color = CvColors.ink, modifier = Modifier.padding(top = CvSpacing.huge).semantics { heading() })
+                Text("Garages see your name and call this number when you book.", style = CvType.body, color = CvColors.textMuted, modifier = Modifier.padding(top = CvSpacing.xs))
             }
             CvTextField(
-                "Your Name", vm.name, Modifier.padding(top = CvSpacing.xxl), placeholder = "First and last name", error = state.error,
-                capitalization = KeyboardCapitalization.Words, autoCorrect = false, inputTransformation = InputTransformation.maxLengthTrim(PersonName.MAX_LENGTH), onDone = { vm.save(onDone) },
+                "Your Name", vm.name, Modifier.padding(top = CvSpacing.xxl), placeholder = "First and last name", error = state.nameError,
+                capitalization = KeyboardCapitalization.Words, autoCorrect = false, inputTransformation = InputTransformation.maxLengthTrim(PersonName.MAX_LENGTH), hasNext = true,
             )
+            CvMobileField("Mobile Number", vm.mobile, onDone = { focus.clearFocus(); vm.save(onDone) }, Modifier.padding(top = CvSpacing.field), error = state.mobileError)
             if (onBack == null) {
                 CvCheckRow(Consent.TEXT, state.agreed, vm::agree, Modifier.padding(top = CvSpacing.lg))
                 state.consentError?.let { CvFieldError(it, Modifier.padding(top = CvSpacing.sm)) }
             }
+            state.error?.let { CvFieldError(it, Modifier.padding(top = CvSpacing.lg)) }
         }
     }
 }

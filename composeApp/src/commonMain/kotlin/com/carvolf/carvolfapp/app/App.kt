@@ -8,9 +8,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -40,6 +42,8 @@ import com.carvolf.carvolfapp.app.garages.GarageScreen
 import com.carvolf.carvolfapp.app.garages.GaragesScreen
 import com.carvolf.carvolfapp.app.home.HomeScreen
 import com.carvolf.carvolfapp.app.signin.DetailsScreen
+import com.carvolf.carvolfapp.app.signin.GoogleSignIn
+import com.carvolf.carvolfapp.app.signin.LocalGoogleSignIn
 import com.carvolf.carvolfapp.app.signin.SignInFlow
 import com.carvolf.carvolfapp.app.vehicles.AddVehicleScreen
 import com.carvolf.carvolfapp.app.vehicles.VehiclesScreen
@@ -72,17 +76,22 @@ private val TABS = listOf(
 internal val screenEnter: EnterTransition = fadeIn(tween(CvMotion.FAST))
 internal val screenExit: ExitTransition = fadeOut(tween(CvMotion.FAST))
 
-/** The whole app. What is open follows the session: sign-in, the new customer's details, or the main screens. */
+/** The whole app. What is open follows the session: sign-in, the new customer's details, or the main screens. Without [google] there is no Google button. */
 @Composable
-fun App() {
+fun App(google: GoogleSignIn? = null) {
     CarVolfTheme {
         val auth = koinInject<AuthRepository>()
         val session by auth.session.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()
+        var wasSignedIn by remember { mutableStateOf(false) }
+        LaunchedEffect(session) {
+            if (session == Session.SignedOut && wasSignedIn) google?.forget()
+            wasSignedIn = session is Session.SignedIn || session is Session.NeedsDetails
+        }
         when (val s = session) {
             Session.Checking -> CvScreen { CvLoading(Modifier.statusBarsPadding().padding(CvSpacing.page)) }
             is Session.Unavailable -> CvScreen { CvLoadError(s.message, { scope.launch { auth.reload() } }, Modifier.statusBarsPadding().padding(top = CvSpacing.huge)) }
-            Session.SignedOut -> SignInFlow()
+            Session.SignedOut -> CompositionLocalProvider(LocalGoogleSignIn provides google) { SignInFlow() }
             is Session.NeedsDetails -> DetailsScreen(onBack = null, onDone = {})
             is Session.SignedIn -> Main(s)
         }

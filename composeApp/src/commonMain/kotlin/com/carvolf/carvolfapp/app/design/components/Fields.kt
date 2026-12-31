@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -103,6 +104,9 @@ fun CvTextField(
     inputTransformation: InputTransformation? = null,
     capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences,
     autoCorrect: Boolean = true,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    /** The keyboard's action goes to the field below instead of [onDone]. */
+    hasNext: Boolean = false,
     onDone: (() -> Unit)? = null,
 ) {
     CvField(label, modifier, error) {
@@ -116,9 +120,9 @@ fun CvTextField(
             lineLimits = if (area) TextFieldLineLimits.MultiLine(minHeightInLines = lines) else TextFieldLineLimits.SingleLine,
             textStyle = CvType.field.copy(color = CvColors.ink),
             cursorBrush = SolidColor(CvColors.ink),
-            keyboardOptions = KeyboardOptions(capitalization, autoCorrectEnabled = autoCorrect, imeAction = if (area) ImeAction.Default else ImeAction.Done),
+            keyboardOptions = KeyboardOptions(capitalization, autoCorrectEnabled = autoCorrect, keyboardType = keyboardType, imeAction = if (area) ImeAction.Default else if (hasNext) ImeAction.Next else ImeAction.Done),
             // A text area keeps Enter for a new line.
-            onKeyboardAction = if (area) null else KeyboardActionHandler { focus.clearFocus(); onDone?.invoke() },
+            onKeyboardAction = if (area) null else KeyboardActionHandler { if (hasNext) focus.moveFocus(FocusDirection.Down) else { focus.clearFocus(); onDone?.invoke() } },
             interactionSource = interaction,
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = label; if (error != null) error(error) },
             decorator = { inner ->
@@ -147,7 +151,7 @@ fun CvMobileField(label: String, state: TextFieldState, onDone: () -> Unit, modi
             inputTransformation = MobileDigits,
             outputTransformation = MobileSpacing,
             lineLimits = TextFieldLineLimits.SingleLine,
-            textStyle = CvType.fieldLarge.copy(color = CvColors.ink),
+            textStyle = CvType.field.copy(color = CvColors.ink),
             cursorBrush = SolidColor(CvColors.ink),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
             onKeyboardAction = { onDone() },
@@ -155,10 +159,10 @@ fun CvMobileField(label: String, state: TextFieldState, onDone: () -> Unit, modi
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = label; if (error != null) error(error) },
             decorator = { inner ->
                 Row(
-                    Modifier.fieldFrame(focused, error != null, CvRadius.pill).heightIn(min = CvSize.fieldLarge).padding(horizontal = CvSpacing.xl),
+                    Modifier.fieldFrame(focused, error != null).heightIn(min = CvSize.field).padding(horizontal = CvSpacing.fieldInset),
                     horizontalArrangement = Arrangement.spacedBy(CvSpacing.md), verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("+91", style = CvType.fieldLarge, color = CvColors.textMuted)
+                    Text("+91", style = CvType.field, color = CvColors.textMuted)
                     Box(Modifier.width(CvStroke.thin).height(CvIcon.lg).background(CvColors.fieldBorder))
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                         if (state.text.isEmpty()) Text("Mobile number", style = CvType.field, color = CvColors.onDisabled)

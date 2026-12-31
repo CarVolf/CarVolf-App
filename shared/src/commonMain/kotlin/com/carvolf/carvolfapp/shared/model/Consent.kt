@@ -6,6 +6,6 @@ package com.carvolf.carvolfapp.shared.model
  * Terms and Privacy Policy have to be written, before real customers register.
  */
 object Consent {
-    const val VERSION = "draft-2026-12-31"
-    const val TEXT = "I agree that CarVolf keeps my name, mobile number and cars, and shares them with the garages I register with or book."
+    const val VERSION = "draft-2026-12-31-2"
+    const val TEXT = "I agree that CarVolf keeps my name, email, mobile number and cars, and shares my name, mobile number and cars with the garages I register with or book."
 }

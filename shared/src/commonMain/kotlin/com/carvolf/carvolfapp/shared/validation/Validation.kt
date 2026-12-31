@@ -1,5 +1,23 @@
 package com.carvolf.carvolfapp.shared.validation
 
+/** Email addresses, for signing in. The code sent to one is the real check; this catches typing mistakes. */
+object Email {
+    const val MAX_LENGTH = 254
+    private val valid = Regex("[^\\s@]+@[^\\s@.]+(\\.[^\\s@.]+)+")
+
+    /** The same address however it was typed: " Asha@Example.com " is "asha@example.com". */
+    fun normalise(input: String): String = input.trim().lowercase()
+
+    fun error(input: String): String? {
+        val email = normalise(input)
+        return when {
+            email.isEmpty() -> "Enter your email."
+            email.length > MAX_LENGTH || !valid.matches(email) -> "Enter a full email, such as name@example.com."
+            else -> null
+        }
+    }
+}
+
 /** Indian mobile numbers. */
 object Mobile {
     private val valid = Regex("[6-9][0-9]{9}")

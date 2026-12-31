@@ -28,8 +28,12 @@ import kotlinx.datetime.plus
  */
 object SampleData {
     /** Signs in as a customer who already has a car and appointments. */
-    const val RETURNING_MOBILE = "9829012345"
+    const val RETURNING_EMAIL = "ramesh@example.com"
+    internal const val RETURNING_MOBILE = "9829012345"
     const val RETURNING_NAME = "Ramesh Sharma"
+    /** Who Continue with Google signs in: a new customer, whose name Google already gave. */
+    const val GOOGLE_EMAIL = "asha@example.com"
+    internal const val GOOGLE_NAME = "Asha Verma"
     internal const val FULLY_BOOKED = "Fully booked that day"
 
     val vehicles = listOf(

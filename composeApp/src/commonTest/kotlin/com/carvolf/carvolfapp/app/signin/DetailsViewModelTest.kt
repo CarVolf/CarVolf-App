@@ -27,12 +27,15 @@ class DetailsViewModelTest {
     @BeforeTest fun setUp() = Dispatchers.setMain(dispatcher)
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
-    private fun DetailsViewModel.type(text: String) = name.setTextAndPlaceCursorAtEnd(text)
+    private fun DetailsViewModel.type(text: String, number: String = "9000000001") {
+        name.setTextAndPlaceCursorAtEnd(text)
+        mobile.setTextAndPlaceCursorAtEnd(number)
+    }
 
     /** The registration screen's view model outlives sign-out, so the next customer gets the same one. */
     @Test
     fun theNextNewCustomerDoesNotSeeTheLastOnesName() = runTest(dispatcher) {
-        backend.verifyCode("9000000001", "123456")
+        backend.verifyCode("asha@example.com", "123456")
         val vm = DetailsViewModel(backend)
         vm.type("Asha Verma")
         vm.agree(true)
@@ -41,27 +44,27 @@ class DetailsViewModelTest {
         assertEquals("Asha Verma", assertIs<Session.SignedIn>(backend.session.value).customer.name)
 
         backend.signOut()
-        backend.verifyCode("9000000002", "123456")
-        assertEquals("", vm.name.text.toString())
+        backend.verifyCode("imran@example.com", "123456")
+        assertEquals("" to "", vm.name.text.toString() to vm.mobile.text.toString())
         assertFalse(vm.state.value.agreed, "each customer agrees for themselves")
     }
 
     @Test
     fun nothingIsLeftOfARegistrationThatWasNotFinished() = runTest(dispatcher) {
-        backend.verifyCode("9000000001", "123456")
+        backend.verifyCode("asha@example.com", "123456")
         val vm = DetailsViewModel(backend)
         vm.type("Asha Verma")
         vm.agree(true)
         advanceUntilIdle()
         backend.signOut()
         advanceUntilIdle()
-        assertEquals("", vm.name.text.toString())
+        assertEquals("" to "", vm.name.text.toString() to vm.mobile.text.toString())
         assertFalse(vm.state.value.agreed)
     }
 
     @Test
     fun registrationCannotFinishWithoutConsent() = runTest(dispatcher) {
-        backend.verifyCode("9000000001", "123456")
+        backend.verifyCode("asha@example.com", "123456")
         val vm = DetailsViewModel(backend)
         vm.type("Asha Verma")
         vm.save {}
@@ -76,7 +79,7 @@ class DetailsViewModelTest {
 
     @Test
     fun aFailedRegistrationKeepsWhatWasTyped() = runTest(dispatcher) {
-        backend.verifyCode("9000000001", "123456")
+        backend.verifyCode("asha@example.com", "123456")
         val vm = DetailsViewModel(backend)
         vm.type("Asha Verma")
         vm.agree(true)
@@ -88,13 +91,27 @@ class DetailsViewModelTest {
 
     @Test
     fun editingFromAccountKeepsTheNameInTheField() = runTest(dispatcher) {
-        backend.verifyCode("9000000001", "123456")
-        backend.saveName("Asha Verma", Consent.VERSION)
+        backend.verifyCode("asha@example.com", "123456")
+        backend.saveDetails("Asha Verma", "9000000001", Consent.VERSION)
         val vm = DetailsViewModel(backend)
         assertEquals("Asha Verma", vm.name.text.toString())
         vm.type("Asha Sharma")
         vm.save {}
         advanceUntilIdle()
         assertEquals("Asha Sharma", vm.name.text.toString())
+    }
+
+    @Test
+    fun aNameFromGoogleIsFilledInAndOnlyTheNumberIsMissing() = runTest(dispatcher) {
+        val vm = DetailsViewModel(backend)
+        advanceUntilIdle()
+        backend.signInWithGoogle("token")
+        advanceUntilIdle()
+        assertEquals("Asha Verma", vm.name.text.toString())
+        vm.agree(true)
+        vm.save {}
+        advanceUntilIdle()
+        assertEquals("Enter your mobile number.", vm.state.value.mobileError)
+        assertIs<Session.NeedsDetails>(backend.session.value)
     }
 }

@@ -33,7 +33,7 @@ object CvSpacing {
 }
 
 object CvRadius {
-    /** Buttons, chips, time choices and the mobile number on Sign In. */
+    /** Buttons, chips and time choices. */
     val pill = CircleShape
     val card = RoundedCornerShape(16.dp)
     /** Fields, search and the grey summary card. */

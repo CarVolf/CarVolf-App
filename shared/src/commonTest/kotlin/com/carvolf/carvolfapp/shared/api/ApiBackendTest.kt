@@ -48,7 +48,7 @@ private class MemoryTokens(var token: String? = null) : TokenStore {
     override fun clear() { token = null }
 }
 
-private const val ME = """{"state":"signed_in","customer":{"mobile":"9000000001","name":"Asha Verma"}}"""
+private const val ME = """{"state":"signed_in","customer":{"email":"asha@example.com","mobile":"9000000001","name":"Asha Verma"}}"""
 private const val CAR = """{"id":"car-1","registration":"RJ14CB7781","make":"Maruti Suzuki","model":"Swift VXi","fuel":"Petrol"}"""
 private const val WEEK = """{"mon":{"open":true,"from":"09:30","to":"19:30"},"tue":{"open":true,"from":"09:30","to":"19:30"},"wed":{"open":true,"from":"09:30","to":"19:30"},"thu":{"open":true,"from":"09:30","to":"19:30"},"fri":{"open":true,"from":"09:30","to":"19:30"},"sat":{"open":true,"from":"10:00","to":"14:00"},"sun":{"open":false,"from":"09:00","to":"19:00"}}"""
 private const val GARAGE = """{"id":"g-1","name":"Shree Auto Care","area":"","city":"Jaipur","pincode":"","address":"","phone":"","hours":$WEEK,
@@ -102,34 +102,53 @@ class ApiBackendTest {
         val api = backend()
         assertEquals(Session.SignedOut, api.session.value)
         answer = { data("null") }
-        api.requestCode("9000000001")
+        api.requestCode(" Asha@Example.com ")
         assertEquals("POST /api/customer/v1/auth/code", last.call)
-        assertEquals("""{"mobile":"9000000001"}""", last.sent)
+        assertEquals("""{"email":"asha@example.com"}""", last.sent)
         assertNull(last.bearer)
 
-        answer = { data("""{"token":"token-1","expiresAt":"2027-01-30T00:00:00Z","state":"needs_details","customer":{"mobile":"9000000001","name":""}}""") }
-        api.verifyCode("9000000001", "123456")
+        answer = { data("""{"token":"token-1","expiresAt":"2027-01-30T00:00:00Z","state":"needs_details","customer":{"email":"asha@example.com","mobile":null,"name":""}}""") }
+        api.verifyCode("asha@example.com", "123456")
         assertEquals("POST /api/customer/v1/auth/verify", last.call)
-        assertEquals("""{"mobile":"9000000001","code":"123456"}""", last.sent)
+        assertEquals("""{"email":"asha@example.com","code":"123456"}""", last.sent)
         assertEquals("token-1", tokens.token)
-        assertEquals(Session.NeedsDetails("9000000001"), api.session.value)
+        assertEquals(Session.NeedsDetails("asha@example.com"), api.session.value)
 
         answer = { data(ME) }
-        api.saveName(" Asha Verma ", Consent.VERSION)
+        api.saveDetails(" Asha Verma ", "9000000001", Consent.VERSION)
         assertEquals("PATCH /api/customer/v1/me", last.call)
-        assertEquals("""{"name":"Asha Verma","consentVersion":"${Consent.VERSION}"}""", last.sent)
+        assertEquals("""{"name":"Asha Verma","mobile":"9000000001","consentVersion":"${Consent.VERSION}"}""", last.sent)
         assertEquals("Bearer token-1", last.bearer)
-        assertEquals(Session.SignedIn(Customer("9000000001", "Asha Verma"), isNew = true), api.session.value)
+        assertEquals(Session.SignedIn(Customer("asha@example.com", "9000000001", "Asha Verma"), isNew = true), api.session.value)
 
-        api.saveName("Asha Verma")
-        assertEquals("""{"name":"Asha Verma"}""", last.sent, "a later change needs no consent")
+        api.saveDetails("Asha Verma", "9000000001")
+        assertEquals("""{"name":"Asha Verma","mobile":"9000000001"}""", last.sent, "a later change needs no consent")
+    }
+
+    @Test
+    fun aCustomerWhoseDetailsAreSavedGoesStraightIn() = runTest {
+        val api = backend()
+        answer = { data(ME.dropLast(1) + ""","token":"token-1"}""") }
+        api.signInWithGoogle("google-token")
+        assertEquals("POST /api/customer/v1/auth/google", last.call)
+        assertEquals("""{"idToken":"google-token"}""", last.sent)
+        assertEquals("token-1", tokens.token)
+        assertEquals(Session.SignedIn(Customer("asha@example.com", "9000000001", "Asha Verma"), isNew = false), api.session.value)
+    }
+
+    @Test
+    fun whatIsAlreadyKnownComesWithTheQuestion() = runTest {
+        val api = backend()
+        answer = { data("""{"token":"token-1","state":"needs_details","customer":{"email":"asha@example.com","mobile":null,"name":"Asha Verma"}}""") }
+        api.signInWithGoogle("google-token")
+        assertEquals(Session.NeedsDetails("asha@example.com", "Asha Verma", ""), api.session.value)
     }
 
     @Test
     fun aWrongCodeIsRefusedInTheApisWords() = runTest {
         val api = backend()
         answer = { error(422, "invalid_code", "That code is not right.") }
-        val e = assertFailsWith<DataException> { api.verifyCode("9000000001", "000000") }
+        val e = assertFailsWith<DataException> { api.verifyCode("asha@example.com", "000000") }
         assertEquals("That code is not right." to Kind.Rejected, e.message to e.kind)
         assertEquals(Session.SignedOut, api.session.value)
         assertNull(tokens.token)
@@ -151,7 +170,7 @@ class ApiBackendTest {
         runCurrent()
         assertEquals("GET /api/customer/v1/me", last.call)
         assertEquals("Bearer token-1", last.bearer)
-        assertEquals(Session.SignedIn(Customer("9000000001", "Asha Verma"), isNew = false), api.session.value)
+        assertEquals(Session.SignedIn(Customer("asha@example.com", "9000000001", "Asha Verma"), isNew = false), api.session.value)
     }
 
     @Test
@@ -192,7 +211,7 @@ class ApiBackendTest {
         val old = launch { assertFailsWith<DataException> { api.vehicles() } }
         runCurrent()
         api.signOut()
-        api.verifyCode("9000000001", "123456")
+        api.verifyCode("asha@example.com", "123456")
         release.complete(Unit)
         old.join()
         assertIs<Session.SignedIn>(api.session.value)

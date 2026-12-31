@@ -35,7 +35,7 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * The whole journey against a running customer API, with the app's own client. Skipped unless both are set:
  * `CARVOLF_JOURNEY_API`, a local API such as http://localhost:6003, and `CARVOLF_JOURNEY_HELPER`, a small server that
- * plays the garage: GET /code?mobile=, /confirm?id=&date=&time= and /cancel?id=. Never point it at a live API.
+ * plays the garage: GET /code?email=, /confirm?id=&date=&time= and /cancel?id=. Never point it at a live API.
  */
 class CustomerApiJourneyTest {
     private class Tokens(var token: String? = null) : TokenStore {
@@ -56,16 +56,17 @@ class CustomerApiJourneyTest {
             val scope = CoroutineScope(coroutineContext + kotlinx.coroutines.Job())
             fun app() = ApiBackend(base, "CarVolfApp/journey", tokens, scope, okHttpEngine { System.nanoTime() / 1_000_000 }, { java.util.UUID.randomUUID().toString() })
             val api = app()
+            val email = "journey${Random.nextInt(100_000_000, 999_999_999)}@example.com"
             val mobile = "8" + Random.nextInt(100_000_000, 999_999_999)
 
-            api.requestCode(mobile)
+            api.requestCode(email)
             var code = ""
-            withTimeout(10.seconds) { while (code.isEmpty()) { code = garage("code?mobile=$mobile"); delay(100) } }
-            assertFailsWith<DataException> { api.verifyCode(mobile, if (code == "000000") "000001" else "000000") }
-            api.verifyCode(mobile, code)
-            assertEquals(Session.NeedsDetails(mobile), api.session.value)
-            assertFailsWith<DataException>("consent is needed") { api.saveName("Asha Verma") }
-            api.saveName("Asha Verma", Consent.VERSION)
+            withTimeout(10.seconds) { while (code.isEmpty()) { code = garage("code?email=$email"); delay(100) } }
+            assertFailsWith<DataException> { api.verifyCode(email, if (code == "000000") "000001" else "000000") }
+            api.verifyCode(email, code)
+            assertEquals(Session.NeedsDetails(email), api.session.value)
+            assertFailsWith<DataException>("consent is needed") { api.saveDetails("Asha Verma", mobile) }
+            api.saveDetails("Asha Verma", mobile, Consent.VERSION)
             assertTrue(assertIs<Session.SignedIn>(api.session.value).isNew)
 
             val car = api.add(NewVehicle("rj 14 cb 7781", "Maruti Suzuki", "Swift VXi", Fuel.Petrol))

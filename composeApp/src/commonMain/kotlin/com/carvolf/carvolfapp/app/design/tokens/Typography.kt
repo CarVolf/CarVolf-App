@@ -46,7 +46,6 @@ class CvTypography(private val family: FontFamily) {
     val item = style(16.0, 21, FontWeight.SemiBold, -0.01)
     val price = style(16.0, 20, FontWeight.SemiBold)
     val field = style(16.0, 22, FontWeight.Normal, -0.01)
-    val fieldLarge = style(18.0, 24, FontWeight.Medium, -0.01)
     val body = style(14.0, 20, FontWeight.Normal)
     val bodyStrong = style(14.0, 20, FontWeight.Medium)
     val label = style(14.0, 18, FontWeight.Medium)

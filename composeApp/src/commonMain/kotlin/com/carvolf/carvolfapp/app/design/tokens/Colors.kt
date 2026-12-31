@@ -47,6 +47,14 @@ object CvColors {
     val tileGreen = Color(0xFF00805A)
     val tileOrange = Color(0xFFC2500F)
 
+    /** Google's, for its sign-in button only. */
+    val googleText = Color(0xFF1F1F1F)
+    val googleBorder = Color(0xFF747775)
+    val googleRed = Color(0xFFEA4335)
+    val googleBlue = Color(0xFF4285F4)
+    val googleYellow = Color(0xFFFBBC05)
+    val googleGreen = Color(0xFF34A853)
+
     /** Status badges: background and text. Requested is blue so it can't be taken for the brand yellow. */
     val success = Tone(Color(0xFFE5F8F1), Color(0xFF007348))
     val info = Tone(Color(0xFFE8F1FB), Color(0xFF1861B8))
