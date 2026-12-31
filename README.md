@@ -16,7 +16,7 @@ The app for car owners: sign in with a mobile number and one-time code, add a ca
 ```bash
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 export ANDROID_HOME="$HOME/Library/Android/sdk"
-./gradlew :shared:testAndroidHostTest :androidApp:assembleDebug :composeApp:compileKotlinIosSimulatorArm64
+./gradlew :shared:testAndroidHostTest :composeApp:testAndroidHostTest :androidApp:assembleDebug :composeApp:compileKotlinIosSimulatorArm64
 ```
 
 The APK is `androidApp/build/outputs/apk/debug/androidApp-debug.apk`.
