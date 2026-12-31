@@ -29,6 +29,10 @@ import kotlinx.datetime.plus
 object SampleData {
     /** Signs in as a customer who already has a car and appointments. */
     const val RETURNING_EMAIL = "ramesh@example.com"
+    /** Made up, and works on sample data only. */
+    const val RETURNING_PASSWORD = "Sample-2026"
+    /** The one 6-digit code that is refused, to see what a wrong code does. */
+    const val WRONG_CODE = "000000"
     internal const val RETURNING_MOBILE = "9829012345"
     const val RETURNING_NAME = "Ramesh Sharma"
     /** Who Continue with Google signs in: a new customer, whose name Google already gave. */

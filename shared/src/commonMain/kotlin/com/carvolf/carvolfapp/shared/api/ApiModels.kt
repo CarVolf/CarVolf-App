@@ -32,6 +32,12 @@ import kotlinx.serialization.Serializable
 
 @Serializable internal data class EmailBody(val email: String)
 @Serializable internal data class CodeBody(val email: String, val code: String)
+@Serializable internal data class SignInBody(val email: String, val password: String)
+@Serializable internal data class PasswordBody(val ticket: String, val password: String)
+@Serializable internal data class KeyBody(val publicKey: String)
+@Serializable internal data class ProofBody(val publicKey: String, val challenge: String, val signature: String)
+@Serializable internal data class TicketDto(val ticket: String)
+@Serializable internal data class ChallengeDto(val challenge: String)
 @Serializable internal data class GoogleBody(val idToken: String)
 @Serializable internal data class DetailsBody(val name: String, val mobile: String, val consentVersion: String?)
 @Serializable internal data class VehicleBody(val registration: String, val make: String, val model: String, val fuel: String)

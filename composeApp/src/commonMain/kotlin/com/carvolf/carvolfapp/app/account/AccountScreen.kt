@@ -43,6 +43,7 @@ import com.carvolf.carvolfapp.app.design.tokens.CvColors
 import com.carvolf.carvolfapp.app.design.tokens.CvSize
 import com.carvolf.carvolfapp.app.design.tokens.CvSpacing
 import com.carvolf.carvolfapp.app.design.tokens.CvType
+import com.carvolf.carvolfapp.app.signin.FingerprintSetting
 import com.carvolf.carvolfapp.app.ui.LegalSheet
 import com.carvolf.carvolfapp.app.ui.LegalText
 import com.carvolf.carvolfapp.app.ui.Load
@@ -52,12 +53,14 @@ import com.carvolf.carvolfapp.shared.data.AppointmentRepository
 import com.carvolf.carvolfapp.shared.data.AuthRepository
 import com.carvolf.carvolfapp.shared.data.GarageRepository
 import com.carvolf.carvolfapp.shared.data.VehicleRepository
+import com.carvolf.carvolfapp.shared.data.email
 import com.carvolf.carvolfapp.shared.format.formatDate
 import com.carvolf.carvolfapp.shared.model.Customer
 import com.carvolf.carvolfapp.shared.model.Garage
 import com.carvolf.carvolfapp.shared.model.Vehicle
 import com.carvolf.carvolfapp.shared.model.lastVisit
 import com.carvolf.carvolfapp.shared.sample.SampleBackend
+import com.carvolf.carvolfapp.shared.signin.FingerprintSignIn
 import com.carvolf.carvolfapp.shared.validation.Mobile
 import com.carvolf.carvolfapp.shared.validation.Registration
 import kotlinx.coroutines.async
@@ -73,6 +76,7 @@ class AccountViewModel(
     private val vehicles: VehicleRepository,
     private val appointments: AppointmentRepository,
     private val garages: GarageRepository,
+    private val fingerprint: FingerprintSignIn,
 ) : LoadViewModel<AccountData>() {
     override suspend fun load(): AccountData = coroutineScope {
         val cars = async { vehicles.vehicles() }
@@ -82,7 +86,11 @@ class AccountViewModel(
     }
 
     fun signOut() = act { auth.signOut() }
-    fun deleteAccount() = act { auth.deleteAccount() }
+    fun deleteAccount() = act {
+        val email = auth.session.value.email
+        auth.deleteAccount()
+        email?.let(fingerprint::endedFor)
+    }
 }
 
 private enum class Leaving { SignOut, Delete }
@@ -120,6 +128,7 @@ fun AccountScreen(
             LoadContent(vm) { LinkedVehicles(it.vehicles, customer.name, onVehicles, onAddVehicle, Modifier.padding(horizontal = CvSpacing.page)) }
             Column(Modifier.padding(horizontal = CvSpacing.page), verticalArrangement = Arrangement.spacedBy(CvSpacing.lg)) {
                 CvCard(rows = true) { CvMenuRow("Notifications", onNotifications, icon = CvIcons.Bell) }
+                FingerprintSetting(customer.email)
                 data?.garage?.let { garage ->
                     CvCard(rows = true) { CvMenuRow("Service Garage Location", { onGarage(garage.id) }, icon = CvIcons.MapPinned) }
                 }
@@ -135,7 +144,7 @@ fun AccountScreen(
     legal?.let { LegalSheet(it) { legal = null } }
     when (leaving) {
         Leaving.SignOut -> CvConfirmSheet(
-            "Log out?", "You can sign in again with the same email. Your cars and appointments stay saved.", "Logout", vm::signOut, { leaving = null }, action.busy, action.error, "Stay Signed In",
+            "Log out?", "You can sign in again any time. Your cars and appointments stay saved.", "Logout", vm::signOut, { leaving = null }, action.busy, action.error, "Stay Signed In",
         )
         Leaving.Delete -> CvConfirmSheet(
             "Delete your account?",
@@ -225,7 +234,7 @@ private fun SampleControls() {
     val failing by backend.failing.collectAsStateWithLifecycle()
     Column {
         CvSectionTitle("Sample Data")
-        CvSampleNotice("This build uses sample data. Nothing is sent anywhere, and everything is reset when the app closes.")
+        CvSampleNotice("This build uses sample data. Nothing is sent to CarVolf, and everything is reset when the app closes.")
         CvCard(Modifier.padding(top = CvSpacing.stack), rows = true) { CvCheckRow("Make loading fail", failing, { backend.failing.value = it }) }
     }
 }

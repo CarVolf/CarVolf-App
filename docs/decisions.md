@@ -13,7 +13,9 @@ All made by the owner on 31 Dec 2026.
 | Design | The owner's Figma design system is the reference: [CarVolf App](https://www.figma.com/design/z93WE43TVTY6tWh3uuSdjT/Mobile-App-Design-System?node-id=745-5409). Its look applies to the screens this app has; its other features (payments, estimates, tracking, membership, reviews) are not in this version |
 | Launch | An animated intro on white, from the owner's `design/splash-screen.svg`. It replaces the black logo on yellow |
 | Loading | The garage app's loading logo: the colour logo with its stripes filling from the left |
-| Sign-in | Google or a code sent by email, for now. No SMS. The verified email is the customer; the mobile number is asked for once so garages can call, and is not verified |
+| Sign-in | Email and password, or Google. No SMS. A code sent by email comes first, to set the first password or replace a forgotten one. The verified email is the customer; the mobile number is asked for once so garages can call, and is not verified |
+| Saved sign-in | The app never stores the password: it offers it to the phone's own password manager. Fingerprint sign-in is a key kept in the phone's secure hardware, turned on after signing in or in Profile. It is asked for on Sign In only (after Log Out, or 30 unused days), not each time the app opens |
+| New password | Setting one signs the customer out everywhere else and ends fingerprint sign-in on every phone |
 | Known customers | Someone whose details are saved goes straight in, with their cars, garages and appointments. Only missing details are asked for |
 | Shape | Buttons, chips and time choices are pills. Fields have 8dp corners. This app only |
 | Google button | White with Google's own colours and G, as its branding rules require. The only icon that is not Lucide |

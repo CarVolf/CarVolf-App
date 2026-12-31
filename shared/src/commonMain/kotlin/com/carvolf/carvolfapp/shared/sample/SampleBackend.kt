@@ -5,9 +5,13 @@ import com.carvolf.carvolfapp.shared.data.AuthRepository
 import com.carvolf.carvolfapp.shared.data.BookingRequest
 import com.carvolf.carvolfapp.shared.data.DataException
 import com.carvolf.carvolfapp.shared.data.DataException.Kind
+import com.carvolf.carvolfapp.shared.data.FingerprintEnded
+import com.carvolf.carvolfapp.shared.data.FingerprintRepository
 import com.carvolf.carvolfapp.shared.data.GarageRepository
+import com.carvolf.carvolfapp.shared.data.PasswordTicket
 import com.carvolf.carvolfapp.shared.data.Session
 import com.carvolf.carvolfapp.shared.data.VehicleRepository
+import com.carvolf.carvolfapp.shared.data.email
 import com.carvolf.carvolfapp.shared.format.indiaNow
 import com.carvolf.carvolfapp.shared.model.Appointment
 import com.carvolf.carvolfapp.shared.model.AppointmentGarage
@@ -25,6 +29,7 @@ import com.carvolf.carvolfapp.shared.model.Vehicle
 import com.carvolf.carvolfapp.shared.validation.Email
 import com.carvolf.carvolfapp.shared.validation.Mobile
 import com.carvolf.carvolfapp.shared.validation.OneTimeCode
+import com.carvolf.carvolfapp.shared.validation.Password
 import com.carvolf.carvolfapp.shared.validation.PersonName
 import com.carvolf.carvolfapp.shared.validation.Problem
 import com.carvolf.carvolfapp.shared.validation.Registration
@@ -36,16 +41,19 @@ import kotlinx.datetime.LocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /**
  * Stands in for the server: everything is kept in memory and is gone when the app is closed. It applies the rules the
- * real server will, so screens meet the same refusals. Any 6-digit code signs in. [SampleData.RETURNING_EMAIL] is a
- * customer with a car and appointments; every other email is a new customer the first time, and is remembered after.
+ * real server will, so screens meet the same refusals. Any 6-digit code but [SampleData.WRONG_CODE] is right.
+ * [SampleData.RETURNING_EMAIL] is a customer with a password, a car and appointments; every other email is a new customer
+ * the first time, and is remembered after.
  */
 class SampleBackend(
     private val clock: Clock = Clock.System,
     private val latency: Duration = 500.milliseconds,
-) : AuthRepository, VehicleRepository, GarageRepository, AppointmentRepository {
+) : AuthRepository, FingerprintRepository, VehicleRepository, GarageRepository, AppointmentRepository {
 
     private val sessionState = MutableStateFlow<Session>(Session.SignedOut)
     override val session: StateFlow<Session> = sessionState.asStateFlow()
@@ -57,6 +65,15 @@ class SampleBackend(
     /** What is saved for a customer who signed out, by email. */
     private class Saved(val customer: Customer, val vehicles: List<Vehicle>, val appointments: List<Appointment>)
     private val saved = mutableMapOf<String, Saved>()
+
+    private val passwords = mutableMapOf(SampleData.RETURNING_EMAIL to SampleData.RETURNING_PASSWORD)
+    private val wrongTries = mutableMapOf<String, List<Instant>>()
+    /** The email a code was right for, and until when. */
+    private val tickets = mutableMapOf<String, Pair<String, Instant>>()
+    /** Emails by fingerprint key. */
+    private val keys = mutableMapOf<String, String>()
+    private val challenges = mutableMapOf<String, String>()
+    private var enteredAt: Instant? = null
 
     /** Debug control: every call fails, to see the error states. */
     val failing = MutableStateFlow(false)
@@ -84,11 +101,69 @@ class SampleBackend(
         Email.error(email)?.let(::refuse)
     }
 
-    override suspend fun verifyCode(email: String, code: String) {
+    override suspend fun verifyCode(email: String, code: String): PasswordTicket {
         call()
         Email.error(email)?.let(::refuse)
         if (!OneTimeCode.isComplete(code)) refuse("Enter the 6-digit code.")
-        enter(Email.normalise(email))
+        if (code == SampleData.WRONG_CODE) refuse("That code is wrong or has expired. Check it, or ask for a new one.")
+        val ticket = "ticket-${nextId++}"
+        tickets[ticket] = Email.normalise(email) to clock.now() + TICKET_LIFE
+        return PasswordTicket(ticket)
+    }
+
+    override suspend fun setPassword(ticket: PasswordTicket, password: String) {
+        call()
+        val (email, until) = tickets[ticket.value] ?: refuse(TICKET_ENDED)
+        if (clock.now() >= until) refuse(TICKET_ENDED)
+        // A refused password doesn't use the ticket up.
+        Password.error(password, email)?.let(::refuse)
+        tickets -= ticket.value
+        passwords[email] = password
+        wrongTries -= email
+        keys.values.removeAll { it == email }
+        enter(email)
+    }
+
+    override suspend fun signIn(email: String, password: String) {
+        call()
+        val address = Email.normalise(email)
+        val recent = wrongTries[address].orEmpty().filter { clock.now() - it < TRIES_WINDOW }
+        if (recent.size >= MAX_TRIES) refuse("Too many tries. Try again in 15 minutes, or use Forgot Password.")
+        if (passwords[address] != password) {
+            wrongTries[address] = recent + clock.now()
+            refuse("That email and password don't match. Check them, or use Forgot Password.")
+        }
+        wrongTries -= address
+        enter(address)
+    }
+
+    /** The email of whoever is signed in. */
+    private fun signedInEmail(): String = sessionState.value.email ?: refuse("Sign in again.")
+
+    override suspend fun enrol(publicKey: String) {
+        call()
+        val email = signedInEmail()
+        if (enteredAt.let { it == null || clock.now() - it > RECENT }) refuse("Log out and sign in again to turn this on.")
+        keys[publicKey] = email
+    }
+
+    override suspend fun forgetKey(publicKey: String) {
+        call()
+        if (keys[publicKey] == signedInEmail()) keys -= publicKey
+    }
+
+    override suspend fun challenge(publicKey: String): String {
+        call()
+        if (publicKey !in keys) throw FingerprintEnded()
+        return "challenge-${nextId++}".also { challenges[it] = publicKey }
+    }
+
+    /** The signature isn't checked: sample data has no server to do it. */
+    override suspend fun signInWithKey(publicKey: String, challenge: String, signature: String) {
+        call()
+        val email = keys[publicKey]
+        if (challenges.remove(challenge) != publicKey || email == null) refuse("That took too long. Try again.")
+        enter(email)
     }
 
     /** The token isn't read: it is always the same made-up person. */
@@ -99,7 +174,9 @@ class SampleBackend(
 
     /** A known email gets everything saved for it. Only an unknown one is asked for details. */
     private fun enter(email: String, name: String = "") {
+        keep()
         clear()
+        enteredAt = clock.now()
         val known = saved[email] ?: returning().takeIf { email == SampleData.RETURNING_EMAIL }
         if (known == null) {
             sessionState.value = Session.NeedsDetails(email, name)
@@ -131,7 +208,7 @@ class SampleBackend(
 
     /** Works without a connection: the customer must always be able to leave. */
     override suspend fun signOut() {
-        (sessionState.value as? Session.SignedIn)?.let { saved[it.customer.email] = Saved(it.customer, vehicles, appointments) }
+        keep()
         clear()
         sessionState.value = Session.SignedOut
     }
@@ -139,9 +216,16 @@ class SampleBackend(
     override suspend fun deleteAccount() {
         call()
         requireSignedIn()
-        (sessionState.value as? Session.SignedIn)?.let { saved -= it.customer.email }
+        val email = signedInEmail()
+        saved -= email
+        passwords -= email
+        keys.values.removeAll { it == email }
         clear()
         sessionState.value = Session.SignedOut
+    }
+
+    private fun keep() {
+        (sessionState.value as? Session.SignedIn)?.let { saved[it.customer.email] = Saved(it.customer, vehicles, appointments) }
     }
 
     private fun clear() {
@@ -279,6 +363,14 @@ class SampleBackend(
         val changed = update(current).copy(status = status)
         appointments = appointments.map { if (it.id == id) changed else it }
         return changed
+    }
+
+    private companion object {
+        val TICKET_LIFE = 10.minutes
+        val TRIES_WINDOW = 15.minutes
+        val RECENT = 15.minutes
+        const val MAX_TRIES = 10
+        const val TICKET_ENDED = "That took too long. Go back and ask for a new code."
     }
 }
 

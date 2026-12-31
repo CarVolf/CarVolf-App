@@ -19,6 +19,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.time.Duration
 
+/** A code, then a first password: how a new customer gets in. */
+internal suspend fun SampleBackend.join(email: String, password: String = "Monsoon-42x") = setPassword(verifyCode(email, "123456"), password)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class DetailsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
@@ -35,7 +38,7 @@ class DetailsViewModelTest {
     /** The registration screen's view model outlives sign-out, so the next customer gets the same one. */
     @Test
     fun theNextNewCustomerDoesNotSeeTheLastOnesName() = runTest(dispatcher) {
-        backend.verifyCode("asha@example.com", "123456")
+        backend.join("asha@example.com")
         val vm = DetailsViewModel(backend)
         vm.type("Asha Verma")
         vm.agree(true)
@@ -44,14 +47,14 @@ class DetailsViewModelTest {
         assertEquals("Asha Verma", assertIs<Session.SignedIn>(backend.session.value).customer.name)
 
         backend.signOut()
-        backend.verifyCode("imran@example.com", "123456")
+        backend.join("imran@example.com")
         assertEquals("" to "", vm.name.text.toString() to vm.mobile.text.toString())
         assertFalse(vm.state.value.agreed, "each customer agrees for themselves")
     }
 
     @Test
     fun nothingIsLeftOfARegistrationThatWasNotFinished() = runTest(dispatcher) {
-        backend.verifyCode("asha@example.com", "123456")
+        backend.join("asha@example.com")
         val vm = DetailsViewModel(backend)
         vm.type("Asha Verma")
         vm.agree(true)
@@ -64,7 +67,7 @@ class DetailsViewModelTest {
 
     @Test
     fun registrationCannotFinishWithoutConsent() = runTest(dispatcher) {
-        backend.verifyCode("asha@example.com", "123456")
+        backend.join("asha@example.com")
         val vm = DetailsViewModel(backend)
         vm.type("Asha Verma")
         vm.save {}
@@ -79,7 +82,7 @@ class DetailsViewModelTest {
 
     @Test
     fun aFailedRegistrationKeepsWhatWasTyped() = runTest(dispatcher) {
-        backend.verifyCode("asha@example.com", "123456")
+        backend.join("asha@example.com")
         val vm = DetailsViewModel(backend)
         vm.type("Asha Verma")
         vm.agree(true)
@@ -91,7 +94,7 @@ class DetailsViewModelTest {
 
     @Test
     fun editingFromAccountKeepsTheNameInTheField() = runTest(dispatcher) {
-        backend.verifyCode("asha@example.com", "123456")
+        backend.join("asha@example.com")
         backend.saveDetails("Asha Verma", "9000000001", Consent.VERSION)
         val vm = DetailsViewModel(backend)
         assertEquals("Asha Verma", vm.name.text.toString())

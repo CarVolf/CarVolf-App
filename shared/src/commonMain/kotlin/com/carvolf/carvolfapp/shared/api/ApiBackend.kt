@@ -4,7 +4,10 @@ import com.carvolf.carvolfapp.shared.data.AppointmentRepository
 import com.carvolf.carvolfapp.shared.data.AuthRepository
 import com.carvolf.carvolfapp.shared.data.BookingRequest
 import com.carvolf.carvolfapp.shared.data.DataException
+import com.carvolf.carvolfapp.shared.data.FingerprintEnded
+import com.carvolf.carvolfapp.shared.data.FingerprintRepository
 import com.carvolf.carvolfapp.shared.data.GarageRepository
+import com.carvolf.carvolfapp.shared.data.PasswordTicket
 import com.carvolf.carvolfapp.shared.data.Session
 import com.carvolf.carvolfapp.shared.data.VehicleRepository
 import com.carvolf.carvolfapp.shared.model.Appointment
@@ -44,7 +47,7 @@ class ApiBackend internal constructor(
     private val scope: CoroutineScope,
     engine: HttpClientEngine,
     private val newKey: () -> String,
-) : AuthRepository, VehicleRepository, GarageRepository, AppointmentRepository {
+) : AuthRepository, FingerprintRepository, VehicleRepository, GarageRepository, AppointmentRepository {
 
     @OptIn(ExperimentalUuidApi::class)
     constructor(baseUrl: String, userAgent: String, tokens: TokenStore, scope: CoroutineScope) :
@@ -109,17 +112,44 @@ class ApiBackend internal constructor(
     override suspend fun requestCode(email: String) =
         tell(HttpMethod.Post, "auth/code", client.encode(EmailBody.serializer(), EmailBody(Email.normalise(email))))
 
-    override suspend fun verifyCode(email: String, code: String) =
-        signIn("auth/verify", client.encode(CodeBody.serializer(), CodeBody(Email.normalise(email), code)))
+    override suspend fun verifyCode(email: String, code: String): PasswordTicket =
+        send(HttpMethod.Post, "auth/password/verify", TicketDto.serializer(), client.encode(CodeBody.serializer(), CodeBody(Email.normalise(email), code))) { PasswordTicket(it.ticket) }
+
+    override suspend fun setPassword(ticket: PasswordTicket, password: String) =
+        enter("auth/password", client.encode(PasswordBody.serializer(), PasswordBody(ticket.value, password)))
+
+    override suspend fun signIn(email: String, password: String) =
+        enter("auth/sign-in", client.encode(SignInBody.serializer(), SignInBody(Email.normalise(email), password)))
 
     override suspend fun signInWithGoogle(idToken: String) =
-        signIn("auth/google", client.encode(GoogleBody.serializer(), GoogleBody(idToken)))
+        enter("auth/google", client.encode(GoogleBody.serializer(), GoogleBody(idToken)))
 
-    private suspend fun signIn(path: String, body: String) {
+    /** Every way in ends here: the answer is the session with its token. */
+    private suspend fun enter(path: String, body: String) {
         val (answer, new) = send(HttpMethod.Post, path, SessionDto.serializer(), body) { it to requireNotNull(it.token) }
+        val old = token
         token = new
         tokens.save(new)
+        if (old != null) end(old)
         show(answer, isNew = false)
+    }
+
+    // The phone's fingerprint key
+
+    override suspend fun enrol(publicKey: String) = tell(HttpMethod.Post, "auth/fingerprint", client.encode(KeyBody.serializer(), KeyBody(publicKey)))
+    override suspend fun forgetKey(publicKey: String) = tell(HttpMethod.Post, "auth/fingerprint/forget", client.encode(KeyBody.serializer(), KeyBody(publicKey)))
+
+    override suspend fun challenge(publicKey: String): String = try {
+        send(HttpMethod.Post, "auth/fingerprint/challenge", ChallengeDto.serializer(), client.encode(KeyBody.serializer(), KeyBody(publicKey))) { it.challenge }
+    } catch (e: ApiException) {
+        throw if (e.code == "fingerprint_refused") FingerprintEnded() else e
+    }
+
+    override suspend fun signInWithKey(publicKey: String, challenge: String, signature: String) = try {
+        enter("auth/fingerprint/sign-in", client.encode(ProofBody.serializer(), ProofBody(publicKey, challenge, signature)))
+    } catch (e: ApiException) {
+        // Here it can just mean that the prompt was open too long. If the key has ended, the next challenge says so.
+        throw if (e.code == "fingerprint_refused") DataException("That took too long. Try again.", DataException.Kind.Rejected) else e
     }
 
     override suspend fun saveDetails(name: String, mobile: String, consentVersion: String?) {
@@ -135,7 +165,12 @@ class ApiBackend internal constructor(
     override suspend fun signOut() {
         val old = token
         forget()
-        if (old != null) scope.launch {
+        if (old != null) end(old)
+    }
+
+    /** Tells the server that a sign-in is over, if it can be reached. */
+    private fun end(old: String) {
+        scope.launch {
             try { client.send(HttpMethod.Post, "auth/sign-out", old, JsonElement.serializer().nullable) { } } catch (_: DataException) { }
         }
     }

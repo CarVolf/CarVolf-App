@@ -16,6 +16,17 @@ import kotlinx.datetime.LocalDateTime
  * shared/api. Every suspend function throws DataException, and nothing else, when it fails.
  */
 
+/**
+ * Proof that a code sent to an address was right, good once and for a few minutes, to set a password with. It is a
+ * secret: printing one shows nothing.
+ */
+class PasswordTicket(val value: String) {
+    override fun toString() = "PasswordTicket"
+}
+
+/** The fingerprint key of this phone is no longer accepted: another way of signing in is needed once. */
+class FingerprintEnded : DataException("Fingerprint sign-in has ended on this phone. Sign in another way, then turn it on again.", Kind.Rejected)
+
 /** [message] is written for the customer and can be shown as it is. */
 open class DataException(override val message: String, val kind: Kind = Kind.Unavailable) : Exception(message) {
     enum class Kind { Unavailable, Rejected, NotFound }
@@ -40,15 +51,33 @@ sealed interface Session {
     data class SignedIn(val customer: Customer, val isNew: Boolean) : Session
 }
 
+/** The email of whoever is signed in, or null. */
+val Session.email: String? get() = when (this) {
+    is Session.SignedIn -> customer.email
+    is Session.NeedsDetails -> email
+    else -> null
+}
+
 interface AuthRepository {
     val session: StateFlow<Session>
 
     /** Asks again who is signed in, after [Session.Unavailable]. Reports through [session] and never throws. */
     suspend fun reload()
 
-    /** Emails a one-time code to this address. */
+    /** Emails a one-time code to this address. The answer is the same whether or not it has an account. */
     suspend fun requestCode(email: String)
-    suspend fun verifyCode(email: String, code: String)
+
+    /** Checks the code, for a first password or a forgotten one. It doesn't sign in: [setPassword] does. */
+    suspend fun verifyCode(email: String, code: String): PasswordTicket
+
+    /** Sets the password and signs in, making the account the first time. Every other sign-in of the account ends. */
+    suspend fun setPassword(ticket: PasswordTicket, password: String)
+
+    /**
+     * One refusal for a wrong password, an unknown email and an account without a password. Someone already signed in can
+     * prove it is them this way: they stay signed in, freshly.
+     */
+    suspend fun signIn(email: String, password: String)
 
     /** Signs in with the ID token Google gave the app. The same email is the same customer as with a code. */
     suspend fun signInWithGoogle(idToken: String)
@@ -61,6 +90,17 @@ interface AuthRepository {
 
     /** Removes the account, its vehicles and its links to garages. Garages keep their own job and invoice records. */
     suspend fun deleteAccount()
+}
+
+/** What CarVolf knows of this phone's fingerprint key. Keys are base64. Screens use FingerprintSignIn, not this. */
+interface FingerprintRepository {
+    /** Accepts [publicKey] for whoever is signed in. Refused when they signed in too long ago. */
+    suspend fun enrol(publicKey: String)
+    suspend fun forgetKey(publicKey: String)
+
+    /** Something to sign, good once and for a short time. Throws [FingerprintEnded] when the key is not accepted. */
+    suspend fun challenge(publicKey: String): String
+    suspend fun signInWithKey(publicKey: String, challenge: String, signature: String)
 }
 
 interface VehicleRepository {

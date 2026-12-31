@@ -43,4 +43,5 @@ Title Case for labels and buttons, sentence case for messages. Plain and specifi
 - Before sending, say that the garage sees the name, mobile number and that car.
 - All times are India time (`IndiaTime`). Take the time from the injected `Clock`.
 - Screens see data only through the interfaces in `shared/.../data`. Debug controls are behind `AppEnvironment.sampleData`.
-- The API client is `shared/.../api`. Never log a token, code, number, name or answer. A release never uses sample data.
+- Never store a password in the app or keep one in saved screen state. Fingerprint sign-in goes through `FingerprintSignIn`.
+- The API client is `shared/.../api`. Never log a token, password, code, number, name or answer. A release never uses sample data.

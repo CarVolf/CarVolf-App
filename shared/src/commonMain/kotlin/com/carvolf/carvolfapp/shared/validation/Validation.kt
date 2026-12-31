@@ -110,6 +110,35 @@ object OneTimeCode {
     fun isComplete(code: String): Boolean = code.length == LENGTH && code.all { it in '0'..'9' }
 }
 
+/** The customer's CarVolf password. It is never trimmed, changed, stored or logged. The API has the longer list of common ones. */
+object Password {
+    const val MIN_LENGTH = 8
+    const val MAX_LENGTH = 128
+
+    private val common = setOf(
+        "password", "password1", "password12", "password123", "passw0rd", "p@ssw0rd", "p@ssword", "admin123", "abcd1234", "abc12345", "abcdefgh",
+        "12345678", "123456789", "1234567890", "87654321", "qwerty123", "qwertyui", "qwertyuiop", "1q2w3e4r", "1qaz2wsx", "iloveyou",
+        "india123", "india@123", "welcome1", "welcome123", "sunshine", "princess", "football", "carvolf1", "carvolf123",
+    )
+
+    /** Signing in only asks that there is one: the rules may have been different when it was set. */
+    fun missing(password: String): String? = if (password.isEmpty()) "Enter your password." else null
+
+    /** What is wrong with a new password for [email], or null. */
+    fun error(password: String, email: String): String? {
+        val lower = password.lowercase()
+        val address = Email.normalise(email)
+        return when {
+            password.isEmpty() -> "Enter a new password."
+            password.length < MIN_LENGTH -> "Use at least $MIN_LENGTH characters."
+            password.length > MAX_LENGTH -> "Use at most $MAX_LENGTH characters."
+            lower in common || lower.toSet().size < 3 -> "This password is easy to guess. Choose another."
+            lower == address || lower == address.substringBefore('@') -> "Don't use your email as the password."
+            else -> null
+        }
+    }
+}
+
 object Problem {
     const val MIN_LENGTH = 10
     const val MAX_LENGTH = 500

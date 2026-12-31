@@ -6,13 +6,18 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.carvolf.carvolfapp.app.signin.SignInState.Way
 import com.carvolf.carvolfapp.shared.data.AuthRepository
 import com.carvolf.carvolfapp.shared.data.DataException
+import com.carvolf.carvolfapp.shared.data.PasswordTicket
 import com.carvolf.carvolfapp.shared.data.Session
+import com.carvolf.carvolfapp.shared.data.email
 import com.carvolf.carvolfapp.shared.model.Consent
+import com.carvolf.carvolfapp.shared.signin.FingerprintSignIn
 import com.carvolf.carvolfapp.shared.validation.Email
 import com.carvolf.carvolfapp.shared.validation.Mobile
 import com.carvolf.carvolfapp.shared.validation.OneTimeCode
+import com.carvolf.carvolfapp.shared.validation.Password
 import com.carvolf.carvolfapp.shared.validation.PersonName
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -24,37 +29,101 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
+/** Never holds a password: that is only in the view model's own fields. */
 data class SignInState(
     val emailError: String? = null,
-    val googleError: String? = null,
+    val passwordError: String? = null,
+    /** Why Google or the fingerprint did not work. */
+    val otherError: String? = null,
     val code: String = "",
     val codeError: String? = null,
-    val busy: Boolean = false,
-    /** Which of the two ways is [busy]. */
-    val withGoogle: Boolean = false,
+    val newPasswordError: String? = null,
+    /** What is running, or null. */
+    val working: Way? = null,
     /** Seconds before another code can be sent. */
     val resendIn: Int = 0,
-)
+) {
+    val busy get() = working != null
 
-/** Shared by the email and code screens. */
-class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
+    enum class Way { Email, Google, Fingerprint }
+}
+
+/** Shared by Sign In and the steps to a first or forgotten password: email, code, new password. */
+class SignInViewModel(
+    private val auth: AuthRepository,
+    private val fingerprint: FingerprintSignIn,
+    private val passwords: PasswordSaver,
+) : ViewModel() {
     private val mutable = MutableStateFlow(SignInState())
     val state: StateFlow<SignInState> = mutable.asStateFlow()
     private var countdown: Job? = null
 
+    /** The email this phone signs in with a fingerprint, or null. */
+    val fingerprintFor: StateFlow<String?> = fingerprint.email
+
     val email = TextFieldState()
+    val password = TextFieldState()
+    val newPassword = TextFieldState()
+    private var ticket: PasswordTicket? = null
     private val address get() = Email.normalise(email.text.toString())
 
     init {
-        viewModelScope.launch { snapshotFlow { email.text.toString() }.drop(1).collect { mutable.update { it.copy(emailError = null) } } }
+        clearsOnTyping(email) { copy(emailError = null) }
+        clearsOnTyping(password) { copy(passwordError = null) }
+        clearsOnTyping(newPassword) { copy(newPasswordError = null) }
+    }
+
+    private fun clearsOnTyping(field: TextFieldState, change: SignInState.() -> SignInState) {
+        viewModelScope.launch { snapshotFlow { field.text.toString() }.drop(1).collect { mutable.update(change) } }
+    }
+
+    /** [onSignedIn] gets the email after a sign-in that wasn't by fingerprint, once the phone has asked about the password. */
+    fun signIn(onSignedIn: (String) -> Unit) {
+        if (state.value.busy) return
+        val typed = password.text.toString()
+        val wrongEmail = Email.error(address)
+        val missing = Password.missing(typed)
+        mutable.update { it.copy(emailError = wrongEmail, passwordError = missing, otherError = null) }
+        if (wrongEmail != null || missing != null) return
+        run(Way.Email, onError = { e -> copy(passwordError = e) }) {
+            val email = address
+            auth.signIn(email, typed)
+            leaveNothing()
+            passwords.offer(email, typed)
+            onSignedIn(email)
+        }
+    }
+
+    fun signInWithFingerprint() {
+        if (state.value.busy) return
+        mutable.update { it.copy(otherError = null, emailError = null, passwordError = null) }
+        run(Way.Fingerprint, onError = { e -> copy(otherError = e) }) { if (fingerprint.signIn()) leaveNothing() }
+    }
+
+    fun signInWithGoogle(google: GoogleSignIn, onSignedIn: (String) -> Unit) {
+        if (state.value.busy) return
+        mutable.update { it.copy(otherError = null, emailError = null, passwordError = null) }
+        run(Way.Google, onError = { e -> copy(otherError = e) }) {
+            // Null: they closed the chooser, which is not an error.
+            val token = google.idToken() ?: return@run
+            auth.signInWithGoogle(token)
+            leaveNothing()
+            auth.session.value.email?.let(onSignedIn)
+        }
+    }
+
+    /** Opening or leaving the steps to a new password. The typed email stays. */
+    fun startOver() {
+        ticket = null
+        password.clearText()
+        newPassword.clearText()
+        mutable.update { SignInState(working = it.working, resendIn = it.resendIn) }
     }
 
     fun sendCode(onSent: () -> Unit) {
-        val s = state.value
-        if (s.busy) return
-        mutable.update { it.copy(googleError = null) }
+        if (state.value.busy) return
         Email.error(address)?.let { error -> mutable.update { it.copy(emailError = error) }; return }
-        run(onError = { e -> copy(emailError = e) }) {
+        run(Way.Email, onError = { e -> copy(emailError = e) }) {
             auth.requestCode(address)
             mutable.update { it.copy(code = "", codeError = null) }
             startCountdown()
@@ -62,28 +131,10 @@ class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
         }
     }
 
-    fun signInWithGoogle(google: GoogleSignIn) {
-        if (state.value.busy) return
-        mutable.update { it.copy(googleError = null, emailError = null, withGoogle = true) }
-        run(onError = { e -> copy(googleError = e) }) {
-            // Null: they closed the chooser, which is not an error.
-            val token = google.idToken() ?: return@run
-            auth.signInWithGoogle(token)
-            leaveNothing()
-        }
-    }
-
-    /** For whoever signs in next on this phone. */
-    private fun leaveNothing() {
-        countdown?.cancel()
-        email.clearText()
-        mutable.value = SignInState()
-    }
-
     fun resend() {
         val s = state.value
         if (s.busy || s.resendIn > 0) return
-        run(onError = { e -> copy(codeError = e) }) {
+        run(Way.Email, onError = { e -> copy(codeError = e) }) {
             auth.requestCode(address)
             mutable.update { it.copy(code = "", codeError = null) }
             startCountdown()
@@ -93,20 +144,48 @@ class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
     fun type(digit: Char) = mutable.update { if (it.busy || it.code.length >= OneTimeCode.LENGTH) it else it.copy(code = it.code + digit, codeError = null) }
     fun delete() = mutable.update { if (it.busy) it else it.copy(code = it.code.dropLast(1), codeError = null) }
 
-    fun verify() {
+    fun verify(onRight: () -> Unit) {
         val s = state.value
         if (s.busy || !OneTimeCode.isComplete(s.code)) return
-        run(onError = { e -> copy(codeError = e, code = "") }) {
-            auth.verifyCode(address, s.code)
-            leaveNothing()
+        run(Way.Email, onError = { e -> copy(codeError = e, code = "") }) {
+            ticket = auth.verifyCode(address, s.code)
+            mutable.update { it.copy(code = "") }
+            onRight()
         }
     }
 
-    private fun run(onError: SignInState.(String) -> SignInState, work: suspend () -> Unit) {
-        mutable.update { it.copy(busy = true) }
+    fun setPassword(onSignedIn: (String) -> Unit) {
+        if (state.value.busy) return
+        val typed = newPassword.text.toString()
+        val proof = ticket
+        val wrong = Password.error(typed, address) ?: if (proof == null) "Go back and ask for a new code." else null
+        mutable.update { it.copy(newPasswordError = wrong) }
+        if (wrong != null || proof == null) return
+        run(Way.Email, onError = { e -> copy(newPasswordError = e) }) {
+            val email = address
+            auth.setPassword(proof, typed)
+            fingerprint.endedFor(email)
+            leaveNothing()
+            passwords.offer(email, typed)
+            onSignedIn(email)
+        }
+    }
+
+    /** For whoever signs in next on this phone. */
+    private fun leaveNothing() {
+        countdown?.cancel()
+        ticket = null
+        email.clearText()
+        password.clearText()
+        newPassword.clearText()
+        mutable.value = SignInState()
+    }
+
+    private fun run(way: Way, onError: SignInState.(String) -> SignInState, work: suspend () -> Unit) {
+        mutable.update { it.copy(working = way) }
         viewModelScope.launch {
             try { work() } catch (e: DataException) { mutable.update { it.onError(e.message) } }
-            mutable.update { it.copy(busy = false, withGoogle = false) }
+            mutable.update { it.copy(working = null) }
         }
     }
 

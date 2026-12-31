@@ -25,6 +25,9 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 
+/** A code, then a first password: how a new customer gets in. */
+internal suspend fun SampleBackend.join(email: String, password: String = "Monsoon-42x") = setPassword(verifyCode(email, "123456"), password)
+
 class SampleBackendTest {
     /** Thursday 31 Dec 2026, 7:00 pm in India. */
     private val clock = object : Clock { override fun now() = Instant.parse("2026-12-31T13:30:00Z") }
@@ -33,7 +36,7 @@ class SampleBackendTest {
     private val swift = NewVehicle("rj 14 cb 7781", "Maruti Suzuki", "Swift VXi", Fuel.Petrol)
 
     private suspend fun register(): String {
-        backend.verifyCode("asha@example.com", "123456")
+        backend.join("asha@example.com")
         backend.saveDetails(" Asha Verma ", "9000000001", Consent.VERSION)
         return backend.add(swift).id
     }
@@ -41,7 +44,7 @@ class SampleBackendTest {
     @Test
     fun aNewCustomerGivesANameThenHasNothingYet() = runTest {
         backend.requestCode("asha@example.com")
-        backend.verifyCode("asha@example.com", "123456")
+        backend.join("asha@example.com")
         assertIs<Session.NeedsDetails>(backend.session.value)
         backend.saveDetails(" Asha Verma ", "9000000001", Consent.VERSION)
         val session = assertIs<Session.SignedIn>(backend.session.value)
@@ -53,7 +56,7 @@ class SampleBackendTest {
 
     @Test
     fun theReturningCustomerHasACarAGarageAndAnAppointmentAhead() = runTest {
-        backend.verifyCode(SampleData.RETURNING_EMAIL, "000000")
+        backend.join(SampleData.RETURNING_EMAIL)
         assertEquals(false, assertIs<Session.SignedIn>(backend.session.value).isNew)
         assertEquals("Maruti Swift VXi", backend.vehicles().single().name)
         assertEquals("Shree Auto Care", backend.yourGarage()?.name)
@@ -125,7 +128,7 @@ class SampleBackendTest {
 
     @Test
     fun registeringNeedsConsentButALaterNameDoesNot() = runTest {
-        backend.verifyCode("asha@example.com", "123456")
+        backend.join("asha@example.com")
         assertFailsWith<DataException> { backend.saveDetails("Asha Verma", "9000000001") }
         assertIs<Session.NeedsDetails>(backend.session.value)
         backend.saveDetails("Asha Verma", "9000000001", Consent.VERSION)
@@ -161,13 +164,13 @@ class SampleBackendTest {
 
     @Test
     fun signingOutAndDeletingLeaveNothingBehind() = runTest {
-        backend.verifyCode(SampleData.RETURNING_EMAIL, "000000")
+        backend.join(SampleData.RETURNING_EMAIL)
         backend.deleteAccount()
         assertEquals(Session.SignedOut, backend.session.value)
         assertFailsWith<DataException> { backend.vehicles() }
         register()
         backend.signOut()
-        backend.verifyCode("imran@example.com", "123456")
+        backend.join("imran@example.com")
         backend.saveDetails("Imran Khan", "9000000002", Consent.VERSION)
         assertTrue(backend.vehicles().isEmpty())
     }
@@ -179,7 +182,7 @@ class SampleBackendTest {
         backend.signOut()
         assertFailsWith<DataException> { backend.vehicles() }
 
-        backend.verifyCode(" Asha@Example.com ", "123456")
+        backend.join(" Asha@Example.com ")
         assertEquals(Session.SignedIn(Customer("asha@example.com", "9000000001", "Asha Verma"), isNew = false), backend.session.value)
         assertEquals(car, backend.vehicles().single().id)
         assertEquals(sent.id, backend.appointments().single().id)
@@ -193,7 +196,7 @@ class SampleBackendTest {
     fun aMobileNumberSomeoneElseUsesOpensNothingOfTheirs() = runTest {
         register()
         backend.signOut()
-        backend.verifyCode("imran@example.com", "123456")
+        backend.join("imran@example.com")
         assertEquals(Session.NeedsDetails("imran@example.com"), backend.session.value)
         backend.saveDetails("Imran Khan", "9000000001", Consent.VERSION)
         assertTrue(backend.vehicles().isEmpty())
@@ -210,7 +213,7 @@ class SampleBackendTest {
     fun aDeletedAccountIsNotRemembered() = runTest {
         register()
         backend.deleteAccount()
-        backend.verifyCode("asha@example.com", "123456")
+        backend.join("asha@example.com")
         assertIs<Session.NeedsDetails>(backend.session.value)
     }
 

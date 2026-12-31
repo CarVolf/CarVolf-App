@@ -3,6 +3,7 @@ package com.carvolf.carvolfapp.shared.api
 import com.carvolf.carvolfapp.shared.data.BookingRequest
 import com.carvolf.carvolfapp.shared.data.DataException
 import com.carvolf.carvolfapp.shared.data.DataException.Kind
+import com.carvolf.carvolfapp.shared.data.FingerprintEnded
 import com.carvolf.carvolfapp.shared.data.Session
 import com.carvolf.carvolfapp.shared.model.AppointmentStatus
 import com.carvolf.carvolfapp.shared.model.CancelReason
@@ -107,10 +108,16 @@ class ApiBackendTest {
         assertEquals("""{"email":"asha@example.com"}""", last.sent)
         assertNull(last.bearer)
 
-        answer = { data("""{"token":"token-1","expiresAt":"2027-01-30T00:00:00Z","state":"needs_details","customer":{"email":"asha@example.com","mobile":null,"name":""}}""") }
-        api.verifyCode("asha@example.com", "123456")
-        assertEquals("POST /api/customer/v1/auth/verify", last.call)
+        answer = { data("""{"ticket":"t-1","expiresAt":"2026-12-31T14:00:00Z"}""") }
+        val ticket = api.verifyCode("asha@example.com", "123456")
+        assertEquals("POST /api/customer/v1/auth/password/verify", last.call)
         assertEquals("""{"email":"asha@example.com","code":"123456"}""", last.sent)
+        assertEquals(Session.SignedOut, api.session.value)
+
+        answer = { data("""{"token":"token-1","expiresAt":"2027-01-30T00:00:00Z","state":"needs_details","customer":{"email":"asha@example.com","mobile":null,"name":""}}""") }
+        api.setPassword(ticket, " Monsoon-42x")
+        assertEquals("POST /api/customer/v1/auth/password", last.call)
+        assertEquals("""{"ticket":"t-1","password":" Monsoon-42x"}""", last.sent, "a password is sent exactly as typed")
         assertEquals("token-1", tokens.token)
         assertEquals(Session.NeedsDetails("asha@example.com"), api.session.value)
 
@@ -123,6 +130,65 @@ class ApiBackendTest {
 
         api.saveDetails("Asha Verma", "9000000001")
         assertEquals("""{"name":"Asha Verma","mobile":"9000000001"}""", last.sent, "a later change needs no consent")
+    }
+
+    @Test
+    fun aPasswordSignsInAndAWrongOneChangesNothing() = runTest {
+        val api = backend()
+        answer = { error(422, "invalid_credentials", "That email and password don't match.") }
+        assertEquals("That email and password don't match.", assertFailsWith<DataException> { api.signIn("asha@example.com", "wrong") }.message)
+        assertEquals(Session.SignedOut, api.session.value)
+        answer = { data(ME.dropLast(1) + ""","token":"token-1"}""") }
+        api.signIn(" Asha@Example.com ", "Monsoon-42x")
+        assertEquals("POST /api/customer/v1/auth/sign-in", last.call)
+        assertEquals("""{"email":"asha@example.com","password":"Monsoon-42x"}""", last.sent)
+        assertEquals("token-1", tokens.token)
+        assertIs<Session.SignedIn>(api.session.value)
+    }
+
+    @Test
+    fun signingInAgainKeepsTheNewTokenAndEndsTheOldOne() = runTest {
+        val api = signedIn()
+        answer = { error(422, "invalid_credentials", "No.") }
+        assertFailsWith<DataException> { api.signIn("asha@example.com", "wrong") }
+        assertIs<Session.SignedIn>(api.session.value)
+        answer = { if (it.url.encodedPath.endsWith("sign-out")) data("null") else data(ME.dropLast(1) + ""","token":"token-2"}""") }
+        api.signIn("asha@example.com", "Monsoon-42x")
+        runCurrent()
+        assertEquals("token-2", tokens.token)
+        assertEquals("POST /api/customer/v1/auth/sign-out" to "Bearer token-1", last.call to last.bearer)
+        assertIs<Session.SignedIn>(api.session.value)
+    }
+
+    @Test
+    fun theFingerprintKeyIsEnrolledAndSignsIn() = runTest {
+        val api = signedIn()
+        answer = { data("null") }
+        api.enrol("key+/=")
+        assertEquals("POST /api/customer/v1/auth/fingerprint", last.call)
+        assertEquals("""{"publicKey":"key+/="}""", last.sent)
+        assertEquals("Bearer token-1", last.bearer)
+        api.signOut()
+        runCurrent()
+
+        answer = { data("""{"challenge":"c-1","challengeExpiresAt":"2026-12-31T14:00:00Z"}""") }
+        assertEquals("c-1", api.challenge("key"))
+        assertNull(last.bearer)
+        answer = { data(ME.dropLast(1) + ""","token":"token-2"}""") }
+        api.signInWithKey("key", "c-1", "s")
+        assertEquals("POST /api/customer/v1/auth/fingerprint/sign-in", last.call)
+        assertEquals("""{"publicKey":"key","challenge":"c-1","signature":"s"}""", last.sent)
+        assertEquals("token-2", tokens.token)
+    }
+
+    @Test
+    fun onlyARefusedChallengeMeansTheKeyHasEnded() = runTest {
+        val api = backend()
+        answer = { error(401, "fingerprint_refused", "Refused.") }
+        assertFailsWith<FingerprintEnded> { api.challenge("key") }
+        assertFalse(assertFailsWith<DataException> { api.signInWithKey("key", "c", "s") } is FingerprintEnded)
+        answer = { error(503, "unavailable", "Later.") }
+        assertFalse(assertFailsWith<DataException> { api.challenge("key") } is FingerprintEnded)
     }
 
     @Test
@@ -211,7 +277,7 @@ class ApiBackendTest {
         val old = launch { assertFailsWith<DataException> { api.vehicles() } }
         runCurrent()
         api.signOut()
-        api.verifyCode("asha@example.com", "123456")
+        api.signIn("asha@example.com", "Monsoon-42x")
         release.complete(Unit)
         old.join()
         assertIs<Session.SignedIn>(api.session.value)
