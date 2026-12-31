@@ -45,6 +45,7 @@ import com.carvolf.carvolfapp.app.ui.CallAndDirections
 import com.carvolf.carvolfapp.app.ui.LoadContent
 import com.carvolf.carvolfapp.app.ui.LoadViewModel
 import com.carvolf.carvolfapp.shared.data.AppointmentRepository
+import com.carvolf.carvolfapp.shared.data.DataException
 import com.carvolf.carvolfapp.shared.format.formatDate
 import com.carvolf.carvolfapp.shared.format.formatDayTime
 import com.carvolf.carvolfapp.shared.format.formatTime
@@ -183,7 +184,11 @@ private fun CancelSheet(a: Appointment, busy: Boolean, error: String?, onCancel:
 @Composable
 private fun SampleGarage(a: Appointment, onChanged: () -> Unit) {
     val backend = koinInject<SampleBackend>()
-    fun respond(status: AppointmentStatus, time: LocalDateTime? = null) { backend.garageResponds(a.id, status, time); onChanged() }
+    fun respond(status: AppointmentStatus, time: LocalDateTime? = null) {
+        // Refused when a quick second tap finds it already answered: the reload shows where it stands.
+        try { backend.garageResponds(a.id, status, time) } catch (_: DataException) { }
+        onChanged()
+    }
     Column(Modifier.padding(top = CvSpacing.lg), verticalArrangement = Arrangement.spacedBy(CvSpacing.sm)) {
         CvSampleNotice("Sample data. No garage gets this request; answer for it here.")
         if (a.status == AppointmentStatus.Requested) {
