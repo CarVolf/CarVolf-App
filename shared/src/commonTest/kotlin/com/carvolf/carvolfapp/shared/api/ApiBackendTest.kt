@@ -53,7 +53,7 @@ private const val CAR = """{"id":"car-1","registration":"RJ14CB7781","make":"Mar
 private const val WEEK = """{"mon":{"open":true,"from":"09:30","to":"19:30"},"tue":{"open":true,"from":"09:30","to":"19:30"},"wed":{"open":true,"from":"09:30","to":"19:30"},"thu":{"open":true,"from":"09:30","to":"19:30"},"fri":{"open":true,"from":"09:30","to":"19:30"},"sat":{"open":true,"from":"10:00","to":"14:00"},"sun":{"open":false,"from":"09:00","to":"19:00"}}"""
 private const val GARAGE = """{"id":"g-1","name":"Shree Auto Care","area":"","city":"Jaipur","pincode":"","address":"","phone":"","hours":$WEEK,
     "holidays":[{"day":"2027-01-26","name":"Republic Day"}],"categories":["AC","Body work","Something New"],"offers":"AC, denting",
-    "services":[{"id":"s-1","name":"AC service","minutes":120,"pricePaise":189900,"priceIncludesTax":false},{"id":"s-2","name":"Denting","minutes":60,"pricePaise":0,"priceIncludesTax":false}],
+    "services":[{"id":"s-1","name":"AC service","minutes":120,"pricePaise":189900,"priceIncludesTax":false,"priceFrom":true},{"id":"s-2","name":"Denting","minutes":60,"pricePaise":0,"priceIncludesTax":false}],
     "showPrices":true,"branchId":"b-1","newField":1,"branches":[
     {"id":"b-1","name":"Main","area":"","city":"Jaipur","pincode":"","address":"","phone":"","hours":$WEEK,"serviceIds":["s-1","s-2"]},
     {"id":"b-2","name":"Tonk Road","area":"Sanganer","city":"Jaipur","pincode":"302029","address":"Plot 4","phone":"+911410000002","hours":$WEEK,"serviceIds":[]}]}"""
@@ -287,7 +287,7 @@ class ApiBackendTest {
         val g = api.garage("g-1")
         assertEquals("GET /api/customer/v1/garages/g-1", last.call)
         assertEquals(setOf(ServiceCategory.Ac, ServiceCategory.BodyWork), g.categories, "a type of work this app does not know is left out")
-        assertEquals(listOf("₹1,899 + GST", null), g.services.map(g::visiblePrice))
+        assertEquals(listOf("From ₹1,899 + GST", null), g.services.map(g::visiblePrice))
         assertEquals("Jaipur", g.main.fullAddress)
         assertEquals("Monday to Friday, 9:30 am to 7:30 pm\nSaturday, 10:00 am to 2:00 pm\nSunday, closed", g.main.hours.summary)
         assertFalse(DayOfWeek.SUNDAY in g.main.hours.days)

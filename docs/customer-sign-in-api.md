@@ -1,6 +1,6 @@
 # Customer sign-in: what the API has to change
 
-Status: 31 Dec 2026. The app is built to this. API-CarVolf still signs in with a mobile number, so **the app can't sign in to the API until this is done there**. It works on sample data.
+Status: 31 Dec 2026. Built in the app and in API-CarVolf, on its branch `Sufiyan/customer-email-google-signin-bd0305`, not merged or released. Service history is not built. Not tried yet: a real Google account and a real email. The API's own `docs/architecture/customer-api-v1.md` is the reference from here on.
 
 The owner decided: Google and an emailed code for now, no SMS. A customer CarVolf already knows is not asked for their details again and gets everything saved for them.
 

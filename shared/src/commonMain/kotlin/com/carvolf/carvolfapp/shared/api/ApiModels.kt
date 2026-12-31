@@ -62,8 +62,10 @@ internal data class VehicleDto(val id: String, val registration: String, val mak
 @Serializable internal data class HolidayDto(val day: String, val name: String)
 
 @Serializable
-internal data class ServiceDto(val id: String, val name: String, val minutes: Int, val pricePaise: Long? = null, val priceIncludesTax: Boolean? = null) {
-    fun toModel() = GarageService(id, name, minutes, pricePaise, priceIncludesTax)
+internal data class ServiceDto(
+    val id: String, val name: String, val minutes: Int, val pricePaise: Long? = null, val priceIncludesTax: Boolean? = null, val priceFrom: Boolean = false,
+) {
+    fun toModel() = GarageService(id, name, minutes, pricePaise, priceIncludesTax, priceFrom)
 }
 
 @Serializable

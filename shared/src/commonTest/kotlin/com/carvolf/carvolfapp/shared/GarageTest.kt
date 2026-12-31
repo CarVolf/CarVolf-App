@@ -19,12 +19,13 @@ class GarageTest {
         assertEquals("₹3,499 + GST", shown.visiblePrice(service(349_900)))
         assertEquals("₹3,499", shown.visiblePrice(service(349_900, includesTax = true)))
         assertEquals("₹3,499", shown.visiblePrice(service(349_900, includesTax = null)))
+        assertEquals("From ₹3,499 + GST", shown.visiblePrice(service(349_900).copy(priceFrom = true)), "bigger cars cost more")
     }
 
     @Test
     fun noPriceWhenHiddenMissingOrZero() {
         assertNull(shown.copy(showPrices = false).visiblePrice(service(349_900)))
-        assertNull(shown.visiblePrice(service(null)))
+        assertNull(shown.visiblePrice(service(null).copy(priceFrom = true)))
         assertNull(shown.visiblePrice(service(0)), "never filled in, not free")
     }
 

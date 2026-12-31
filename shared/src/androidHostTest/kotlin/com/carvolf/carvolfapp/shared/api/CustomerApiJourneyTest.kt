@@ -9,6 +9,7 @@ import com.carvolf.carvolfapp.shared.model.BookingTimes
 import com.carvolf.carvolfapp.shared.model.CancelReason
 import com.carvolf.carvolfapp.shared.model.CancelledBy
 import com.carvolf.carvolfapp.shared.model.Consent
+import com.carvolf.carvolfapp.shared.model.Customer
 import com.carvolf.carvolfapp.shared.model.Fuel
 import com.carvolf.carvolfapp.shared.model.NewVehicle
 import com.carvolf.carvolfapp.shared.model.ServiceCategory
@@ -59,12 +60,19 @@ class CustomerApiJourneyTest {
             val email = "journey${Random.nextInt(100_000_000, 999_999_999)}@example.com"
             val mobile = "8" + Random.nextInt(100_000_000, 999_999_999)
 
-            api.requestCode(email)
             var code = ""
-            withTimeout(10.seconds) { while (code.isEmpty()) { code = garage("code?email=$email"); delay(100) } }
+            /** A new code replaces the last one, so wait for a different one. */
+            suspend fun askCode(app: ApiBackend) {
+                val last = code
+                app.requestCode(email)
+                withTimeout(10.seconds) { do { delay(100); code = garage("code?email=$email") } while (code.isEmpty() || code == last) }
+            }
+            assertFailsWith<DataException>("Google never made this token") { api.signInWithGoogle("not-a-token") }
+            askCode(api)
             assertFailsWith<DataException> { api.verifyCode(email, if (code == "000000") "000001" else "000000") }
             api.verifyCode(email, code)
             assertEquals(Session.NeedsDetails(email), api.session.value)
+            assertFailsWith<DataException>("nothing works before the details are given") { api.vehicles() }
             assertFailsWith<DataException>("consent is needed") { api.saveDetails("Asha Verma", mobile) }
             api.saveDetails("Asha Verma", mobile, Consent.VERSION)
             assertTrue(assertIs<Session.SignedIn>(api.session.value).isNew)
@@ -82,7 +90,7 @@ class CustomerApiJourneyTest {
             assertEquals(found, g)
             assertEquals("Plot 14, Calgary Road, Malviya Nagar, Jaipur 302017", g.main.fullAddress)
             assertEquals("Monday to Friday, 9:30 am to 7:30 pm\nSaturday, 9:30 am to 2:00 pm\nSunday, closed", g.main.hours.summary)
-            assertEquals(listOf("AC Service" to "₹1,899 + GST", "General Service" to null), g.servicesAt(g.main).map { it.name to g.visiblePrice(it) })
+            assertEquals(listOf("AC Service" to "From ₹1,899 + GST", "General Service" to null), g.servicesAt(g.main).map { it.name to g.visiblePrice(it) })
             val other = g.branches.first { it.id != g.main.id }
             assertTrue(g.servicesAt(other).isEmpty())
             assertEquals("Jaipur", other.fullAddress)
@@ -116,6 +124,17 @@ class CustomerApiJourneyTest {
             assertEquals(g.id, api.yourGarage()?.id)
             api.remove(car.id)
             assertNull(api.appointment(sent.id).vehicle.id)
+
+            // The same email on another phone: straight in, asked nothing, with everything that was saved.
+            val elsewhere = ApiBackend(base, "CarVolfApp/journey", Tokens(), scope, okHttpEngine { System.nanoTime() / 1_000_000 }, { java.util.UUID.randomUUID().toString() })
+            askCode(elsewhere)
+            elsewhere.verifyCode(" ${email.uppercase()} ", code)
+            assertEquals(Session.SignedIn(Customer(email, mobile, "Asha Verma"), isNew = false), elsewhere.session.value)
+            assertEquals(listOf(second.id), elsewhere.vehicles().map { it.id })
+            assertEquals(2, elsewhere.appointments().size)
+            assertEquals(g.id, elsewhere.yourGarage()?.id)
+            elsewhere.saveDetails("Asha Verma", mobile)
+            elsewhere.signOut()
 
             // The app is closed and opened again: the saved token is enough.
             val reopened = app()

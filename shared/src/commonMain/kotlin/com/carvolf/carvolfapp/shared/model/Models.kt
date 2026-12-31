@@ -43,9 +43,11 @@ enum class ServiceCategory(val label: String) {
 
 /**
  * [pricePaise] is null when the garage gave no price, or keeps its prices to itself. [priceIncludesTax] false: GST is
- * added to it; null: not known.
+ * added to it; null: not known. [priceFrom]: it is the lowest, because the price depends on the size of the car.
  */
-data class GarageService(val id: String, val name: String, val minutes: Int, val pricePaise: Long?, val priceIncludesTax: Boolean? = false)
+data class GarageService(
+    val id: String, val name: String, val minutes: Int, val pricePaise: Long?, val priceIncludesTax: Boolean? = false, val priceFrom: Boolean = false,
+)
 
 /** One place of a garage. Garages don't always fill in their details, so any of the texts can be empty. */
 data class Branch(
@@ -95,12 +97,12 @@ data class Garage(
     fun servicesAt(branch: Branch): List<GarageService> = services.filter { it.id in branch.serviceIds }
 
     /**
-     * "₹3,499 + GST", or null for no price. The only place that decides it. A price of 0 means the garage never filled
+     * "₹3,499 + GST", "From ₹3,499 + GST", or null for no price. The only place that decides it. A price of 0 means the garage never filled
      * it in, not that the work is free.
      */
     fun visiblePrice(service: GarageService): String? {
         val paise = service.pricePaise?.takeIf { showPrices && it > 0 } ?: return null
-        return formatPrice(paise) + if (service.priceIncludesTax == false) " + GST" else ""
+        return (if (service.priceFrom) "From " else "") + formatPrice(paise) + if (service.priceIncludesTax == false) " + GST" else ""
     }
 
     fun showsAnyPrice(branch: Branch): Boolean = servicesAt(branch).any { visiblePrice(it) != null }

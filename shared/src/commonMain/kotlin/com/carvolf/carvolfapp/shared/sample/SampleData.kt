@@ -58,7 +58,7 @@ object SampleData {
             hours(LocalTime(9, 30), LocalTime(19, 30), DayOfWeek.SUNDAY),
             setOf(ServiceCategory.Periodic, ServiceCategory.Ac, ServiceCategory.Brakes), "Periodic service, AC, brakes",
             listOf(
-                GarageService("periodic", "Periodic service", 180, rupees(3499)),
+                GarageService("periodic", "Periodic service", 180, rupees(3499), priceFrom = true),
                 GarageService("ac", "AC service", 120, rupees(1899)),
                 GarageService("brake-pads", "Brake pads, front", 60, rupees(2250)),
             ),

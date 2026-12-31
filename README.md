@@ -38,11 +38,11 @@ carvolf.customerApiBaseUrl=http://10.0.2.2:6003
 carvolf.customerApiBaseUrl=http://localhost:6003
 ```
 
-**The API still signs in with a mobile number**, so this app can't sign in to it until the changes in [docs/customer-sign-in-api.md](docs/customer-sign-in-api.md) are made there.
+The API needs Google and email sign-in, which is on API-CarVolf's branch `Sufiyan/customer-email-google-signin-bd0305` and not on its `main` yet. An older API asks for a mobile number and refuses this app.
 
 Remove the line and build again to go back to sample data. Plain HTTP works in debug builds only, and only to those two addresses.
 
-The API is off unless it runs with `CUSTOMER_API_ENABLED=true`. In development it prints each sign-in code in its console. A garage appears only when its Online Bookings are on, CarVolf turned on `appointments` for it, and it has an active branch; its services need `job_services`.
+The API is off unless it runs with `CUSTOMER_API_ENABLED=true`. In development it writes each sign-in email to `.emails/` instead of sending it. A garage appears only when its Online Bookings are on, CarVolf turned on `appointments` for it, and it has an active branch; its services need `job_services`.
 
 ## Google sign-in
 
